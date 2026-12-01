@@ -1,0 +1,29 @@
+from fastapi import APIRouter, HTTPException, Response, status
+
+from app.modules.inventory import service
+from app.modules.inventory.deps import ApiDep, DbSession
+from app.modules.inventory.schemas import EndpointCreate, EndpointRead
+
+router = APIRouter(prefix="/apis/{api_id}/endpoints", tags=["endpoints"])
+
+
+@router.post("", response_model=EndpointRead, status_code=status.HTTP_201_CREATED)
+def add_endpoint(data: EndpointCreate, api: ApiDep, db: DbSession):
+    try:
+        return service.add_endpoint(db, api, data)
+    except service.DuplicateEndpointError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Endpoint already exists for this API") from None
+
+
+@router.get("", response_model=list[EndpointRead])
+def list_endpoints(api: ApiDep, db: DbSession):
+    return service.list_endpoints(db, api)
+
+
+@router.delete("/{endpoint_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_endpoint(endpoint_id: int, api: ApiDep, db: DbSession):
+    endpoint = service.get_endpoint(db, api, endpoint_id)
+    if endpoint is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Endpoint not found")
+    service.delete_endpoint(db, endpoint)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

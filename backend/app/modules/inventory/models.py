@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 
@@ -24,3 +24,21 @@ class Api(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
+    endpoints: Mapped[list["Endpoint"]] = relationship(
+        back_populates="api", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class Endpoint(Base):
+    __tablename__ = "endpoints"
+    __table_args__ = (UniqueConstraint("api_id", "method", "path", name="uq_endpoint"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    api_id: Mapped[int] = mapped_column(ForeignKey("apis.id", ondelete="CASCADE"), index=True)
+    path: Mapped[str] = mapped_column(String(500))
+    method: Mapped[str] = mapped_column(String(10))
+    auth_required: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    source: Mapped[str] = mapped_column(String(20), default="manual")
+    spec_status: Mapped[str] = mapped_column(String(20), default="undocumented")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    api: Mapped[Api] = relationship(back_populates="endpoints")

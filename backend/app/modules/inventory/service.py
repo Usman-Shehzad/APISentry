@@ -2,12 +2,16 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modules.inventory.models import Api
-from app.modules.inventory.schemas import ApiCreate, ApiUpdate
+from app.modules.inventory.models import Api, Endpoint
+from app.modules.inventory.schemas import ApiCreate, ApiUpdate, EndpointCreate
 
 
 class DuplicateApiError(Exception):
     """An API with the same name already exists."""
+
+
+class DuplicateEndpointError(Exception):
+    """The API already has this method + path."""
 
 
 def _commit(db: Session, api: Api) -> Api:
@@ -48,4 +52,33 @@ def update_api(db: Session, api: Api, data: ApiUpdate) -> Api:
 
 def delete_api(db: Session, api: Api) -> None:
     db.delete(api)
+    db.commit()
+
+
+def add_endpoint(db: Session, api: Api, data: EndpointCreate) -> Endpoint:
+    endpoint = Endpoint(api_id=api.id, **data.model_dump(mode="json"))
+    db.add(endpoint)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise DuplicateEndpointError(f"{data.method} {data.path}") from exc
+    db.refresh(endpoint)
+    return endpoint
+
+
+def list_endpoints(db: Session, api: Api) -> list[Endpoint]:
+    return list(
+        db.scalars(
+            select(Endpoint).where(Endpoint.api_id == api.id).order_by(Endpoint.path, Endpoint.method)
+        )
+    )
+
+
+def get_endpoint(db: Session, api: Api, endpoint_id: int) -> Endpoint | None:
+    return db.scalar(select(Endpoint).where(Endpoint.id == endpoint_id, Endpoint.api_id == api.id))
+
+
+def delete_endpoint(db: Session, endpoint: Endpoint) -> None:
+    db.delete(endpoint)
     db.commit()

@@ -69,3 +69,51 @@ class ApiRead(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class HttpMethod(str, Enum):
+    GET = "GET"
+    POST = "POST"
+    PUT = "PUT"
+    PATCH = "PATCH"
+    DELETE = "DELETE"
+    HEAD = "HEAD"
+    OPTIONS = "OPTIONS"
+
+
+class EndpointSource(str, Enum):
+    manual = "manual"
+    openapi = "openapi"
+    discovered = "discovered"
+
+
+class SpecStatus(str, Enum):
+    documented = "documented"
+    undocumented = "undocumented"
+
+
+class EndpointCreate(BaseModel):
+    path: str = Field(max_length=500)
+    method: HttpMethod
+    auth_required: bool | None = None
+
+    @field_validator("path")
+    @classmethod
+    def _validate_path(cls, v: str) -> str:
+        v = v.strip()
+        if not v.startswith("/") or "?" in v or "#" in v or " " in v:
+            raise ValueError("path must start with '/' and contain no query, fragment or spaces")
+        return v
+
+
+class EndpointRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    api_id: int
+    path: str
+    method: HttpMethod
+    auth_required: bool | None
+    source: EndpointSource
+    spec_status: SpecStatus
+    created_at: datetime
