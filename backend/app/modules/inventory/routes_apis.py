@@ -2,7 +2,12 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.modules.inventory import service as inventory
 from app.modules.inventory.deps import ApiDep, DbSession
-from app.modules.inventory.schemas import ApiCreate, ApiRead, ApiUpdate
+from app.modules.inventory.schemas import (
+    ApiCreate,
+    ApiRead,
+    ApiUpdate,
+    InventorySummary,
+)
 
 router = APIRouter(prefix="/apis", tags=["apis"])
 
@@ -20,6 +25,12 @@ def register_api(data: ApiCreate, db: DbSession):
 @router.get("", response_model=list[ApiRead])
 def list_apis(db: DbSession):
     return inventory.list_apis(db)
+
+
+# Declared before "/{api_id}" so "summary" is not parsed as an id.
+@router.get("/summary", response_model=InventorySummary)
+def inventory_summary(db: DbSession):
+    return inventory.get_summary(db)
 
 
 @router.get("/{api_id}", response_model=ApiRead)

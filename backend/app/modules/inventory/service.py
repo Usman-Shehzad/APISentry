@@ -1,9 +1,14 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.inventory.models import Api, Endpoint
-from app.modules.inventory.schemas import ApiCreate, ApiUpdate, EndpointCreate
+from app.modules.inventory.schemas import (
+    ApiCreate,
+    ApiUpdate,
+    EndpointCreate,
+    InventorySummary,
+)
 
 
 class DuplicateApiError(Exception):
@@ -93,3 +98,32 @@ def require_authorized(api: Api) -> Api:
     if not api.authorized:
         raise NotAuthorizedError(api.name)
     return api
+
+
+def get_summary(db: Session) -> InventorySummary:
+    # COUNT(*) FILTER avoids SUM(boolean), which SQLAlchemy would coerce back to a bool.
+    total_apis, authorized_apis = db.execute(
+        select(func.count(), func.count().filter(Api.authorized.is_(True))).select_from(Api)
+    ).one()
+    total, no_auth, unknown, undocumented = db.execute(
+        select(
+            func.count(),
+            func.count().filter(Endpoint.auth_required.is_(False)),
+            func.count().filter(Endpoint.auth_required.is_(None)),
+            func.count().filter(Endpoint.spec_status == "undocumented"),
+        ).select_from(Endpoint)
+    ).one()
+    by_method = dict(
+        db.execute(
+            select(Endpoint.method, func.count()).group_by(Endpoint.method).order_by(Endpoint.method)
+        ).all()
+    )
+    return InventorySummary(
+        total_apis=total_apis,
+        authorized_apis=authorized_apis,
+        total_endpoints=total,
+        unauthenticated_endpoints=no_auth,
+        unknown_auth_endpoints=unknown,
+        undocumented_endpoints=undocumented,
+        endpoints_by_method=by_method,
+    )

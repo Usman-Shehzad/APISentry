@@ -117,3 +117,13 @@ class EndpointRead(BaseModel):
     source: EndpointSource
     spec_status: SpecStatus
     created_at: datetime
+
+
+class InventorySummary(BaseModel):
+    total_apis: int
+    authorized_apis: int
+    total_endpoints: int
+    unauthenticated_endpoints: int  # auth_required is explicitly false
+    unknown_auth_endpoints: int  # auth_required not yet determined
+    undocumented_endpoints: int
+    endpoints_by_method: dict[str, int]
