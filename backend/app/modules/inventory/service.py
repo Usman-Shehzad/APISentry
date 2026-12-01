@@ -2,8 +2,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.api import Api
-from app.schemas.api import ApiCreate, ApiUpdate
+from app.modules.inventory.models import Api
+from app.modules.inventory.schemas import ApiCreate, ApiUpdate
 
 
 class DuplicateApiError(Exception):

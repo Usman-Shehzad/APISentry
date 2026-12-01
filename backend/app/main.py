@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import app.models  # registers models on Base.metadata
-from app.api import apis, health
 from app.core.config import settings
 from app.core.db import Base, engine
+from app.modules import models  # noqa: F401  registers models on Base.metadata
+from app.modules.health.router import router as health_router
+from app.modules.inventory.router import router as inventory_router
 
 
 @asynccontextmanager
@@ -26,5 +27,5 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(health.router)
-app.include_router(apis.router)
+app.include_router(health_router)
+app.include_router(inventory_router)

@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.models.api import Api
-from app.schemas.api import ApiCreate, ApiRead, ApiUpdate
-from app.services import inventory
+from app.modules.inventory import service as inventory
+from app.modules.inventory.models import Api
+from app.modules.inventory.schemas import ApiCreate, ApiRead, ApiUpdate
 
 router = APIRouter(prefix="/apis", tags=["apis"])
 
