@@ -82,3 +82,14 @@ def get_endpoint(db: Session, api: Api, endpoint_id: int) -> Endpoint | None:
 def delete_endpoint(db: Session, endpoint: Endpoint) -> None:
     db.delete(endpoint)
     db.commit()
+
+
+class NotAuthorizedError(Exception):
+    """The API has not been flagged as authorized for security testing."""
+
+
+def require_authorized(api: Api) -> Api:
+    """Guard every scan/test entry point must call before sending traffic to an API."""
+    if not api.authorized:
+        raise NotAuthorizedError(api.name)
+    return api

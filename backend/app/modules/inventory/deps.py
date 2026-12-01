@@ -18,3 +18,17 @@ def get_api_or_404(api_id: int, db: DbSession) -> Api:
 
 
 ApiDep = Annotated[Api, Depends(get_api_or_404)]
+
+
+def get_authorized_api(api: ApiDep) -> Api:
+    """Use on any route that sends test traffic to an API."""
+    try:
+        return service.require_authorized(api)
+    except service.NotAuthorizedError:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "API is not marked as authorized for security testing",
+        ) from None
+
+
+AuthorizedApiDep = Annotated[Api, Depends(get_authorized_api)]
