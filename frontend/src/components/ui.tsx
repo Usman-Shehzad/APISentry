@@ -1,0 +1,34 @@
+import type { ReactNode } from "react";
+
+export const inputClass =
+  "w-full rounded border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
+
+export const buttonClass =
+  "rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50";
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      <span className="text-zinc-600 dark:text-zinc-400">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function ErrorText({ message }: { message: string | null }) {
+  return message ? (
+    <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+      {message}
+    </p>
+  ) : null;
+}
+
+const tones = {
+  green: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
+  red: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
+  gray: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+};
+
+export function Badge({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
+  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+}
