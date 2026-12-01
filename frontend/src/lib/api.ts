@@ -40,6 +40,16 @@ export interface EndpointInput {
   auth_required: boolean | null;
 }
 
+export interface InventorySummary {
+  total_apis: number;
+  authorized_apis: number;
+  total_endpoints: number;
+  unauthenticated_endpoints: number;
+  unknown_auth_endpoints: number;
+  undocumented_endpoints: number;
+  endpoints_by_method: Record<string, number>;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -78,6 +88,7 @@ const json = (method: string, body: unknown): RequestInit => ({
 
 export const api = {
   health: () => request<{ status: string; app: string; version: string }>("/health"),
+  summary: () => request<InventorySummary>("/apis/summary"),
   listApis: () => request<Api[]>("/apis"),
   getApi: (id: number) => request<Api>(`/apis/${id}`),
   createApi: (data: ApiInput) => request<Api>("/apis", json("POST", data)),
