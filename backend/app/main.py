@@ -1,14 +1,23 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import app.models
+import app.models  # registers models on Base.metadata
 from app.api import apis, health
 from app.core.config import settings
 from app.core.db import Base, engine
 
-Base.metadata.create_all(engine)
 
-app = FastAPI(title=settings.app_name, version=settings.version)
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Temporary until Alembic migrations (feature 1.9).
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
