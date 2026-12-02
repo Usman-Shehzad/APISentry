@@ -37,4 +37,5 @@ def run_on_startup() -> None:
         with SessionLocal() as db:
             ensure_superadmin(db)
     except SQLAlchemyError as exc:  # e.g. migrations not applied yet, or the database is down
-        log.warning("Skipped superadmin bootstrap (%s). Is the database up and migrated (alembic upgrade head)?", type(exc).__name__)
+        reason = str(getattr(exc, "orig", exc)).splitlines()[0]
+        log.warning("Skipped superadmin bootstrap: %s. Is the database running and migrated (alembic upgrade head)?", reason)
