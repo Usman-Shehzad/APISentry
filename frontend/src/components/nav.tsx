@@ -10,6 +10,9 @@ export function Nav() {
         <Link href="/apis" className="text-zinc-600 hover:text-foreground dark:text-zinc-400">
           API Inventory
         </Link>
+        <Link href="/findings" className="text-zinc-600 hover:text-foreground dark:text-zinc-400">
+          Findings
+        </Link>
       </nav>
     </header>
   );

@@ -2,7 +2,8 @@
 
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { ErrorText } from "@/components/ui";
+import { Badge, ErrorText } from "@/components/ui";
+import type { Severity } from "@/lib/api";
 
 function Card({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
   return (
@@ -17,6 +18,7 @@ function Card({ label, value, warn }: { label: string; value: number; warn?: boo
 
 export function Overview() {
   const { data, error, loading } = useFetch(api.summary);
+  const findings = useFetch(api.findingsSummary);
   if (error) return <ErrorText message={error} />;
   if (loading || !data) return <p className="text-sm text-zinc-500">Loading…</p>;
 
@@ -31,6 +33,16 @@ export function Overview() {
         <Card label="Auth unknown" value={data.unknown_auth_endpoints} />
         <Card label="Undocumented" value={data.undocumented_endpoints} />
       </div>
+      {findings.data && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium">Unresolved findings: {findings.data.total_unresolved}</span>
+          {(["critical", "high", "medium", "low", "info"] as Severity[]).map((sev) => (
+            <Badge key={sev} tone={sev}>
+              {sev} {findings.data?.unresolved_by_severity[sev] ?? 0}
+            </Badge>
+          ))}
+        </div>
+      )}
       {methods.length > 0 && (
         <div className="flex flex-wrap gap-2 text-xs">
           {methods.map(([m, n]) => (

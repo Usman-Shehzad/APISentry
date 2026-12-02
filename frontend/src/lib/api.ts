@@ -69,6 +69,64 @@ export interface ImportResult {
   skipped: string[];
 }
 
+export type Severity = "info" | "low" | "medium" | "high" | "critical";
+export type FindingStatus = "open" | "confirmed" | "false_positive" | "fixed";
+
+export interface Finding {
+  id: number;
+  api_id: number;
+  endpoint_id: number | null;
+  method: string | null;
+  path: string | null;
+  check_id: string;
+  title: string;
+  description: string;
+  remediation: string | null;
+  severity: Severity;
+  confidence: "low" | "medium" | "high";
+  owasp_category: string | null;
+  status: FindingStatus;
+  first_seen_at: string;
+  last_seen_at: string;
+  updated_at: string;
+}
+
+export interface Evidence {
+  id: number;
+  label: string;
+  account_context: string | null;
+  request_method: string | null;
+  request_url: string | null;
+  request_headers: Record<string, unknown> | null;
+  request_body: string | null;
+  response_status: number | null;
+  response_headers: Record<string, unknown> | null;
+  response_body: string | null;
+  note: string | null;
+  captured_at: string;
+}
+
+export interface FindingDetail extends Finding {
+  evidence: Evidence[];
+}
+
+export interface FindingPage {
+  items: Finding[];
+  total: number;
+}
+
+export interface FindingsSummary {
+  unresolved_by_severity: Record<Severity, number>;
+  total_unresolved: number;
+  total: number;
+}
+
+export interface FindingFilters {
+  api_id?: number;
+  severity?: Severity | "";
+  status?: FindingStatus | "";
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -132,6 +190,18 @@ export const api = {
   },
   importSpecUrl: (apiId: number, url: string) =>
     request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),
+  listFindings: (f: FindingFilters = {}) => {
+    const q = new URLSearchParams();
+    if (f.api_id) q.set("api_id", String(f.api_id));
+    if (f.severity) q.set("severity", f.severity);
+    if (f.status) q.set("status", f.status);
+    q.set("limit", "200");
+    return request<FindingPage>(`/findings?${q}`);
+  },
+  getFinding: (id: number) => request<FindingDetail>(`/findings/${id}`),
+  setFindingStatus: (id: number, status: FindingStatus) =>
+    request<FindingDetail>(`/findings/${id}`, json("PATCH", { status })),
+  findingsSummary: () => request<FindingsSummary>("/findings/summary"),
   listEndpoints: (apiId: number) => request<Endpoint[]>(`/apis/${apiId}/endpoints`),
   addEndpoint: (apiId: number, data: EndpointInput) =>
     request<Endpoint>(`/apis/${apiId}/endpoints`, json("POST", data)),
