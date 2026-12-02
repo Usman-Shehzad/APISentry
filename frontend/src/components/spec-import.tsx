@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { api, type ImportResult } from "@/lib/api";
+import Link from "next/link";
+import { api, type AnalysisSummary, type ImportResult, type Severity } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { buttonClass, ErrorText, inputClass } from "@/components/ui";
+import { Badge, buttonClass, ErrorText, inputClass } from "@/components/ui";
+
+const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 
 interface Props {
   apiId: number;
@@ -22,6 +25,7 @@ export function SpecImport({
 }: Props) {
   const spec = useFetch(() => api.getSpec(apiId), apiId);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,13 +36,28 @@ export function SpecImport({
     setBusy(true);
     setError(null);
     setResult(null);
+    setAnalysis(null);
     try {
-      setResult(await action());
+      const imported = await action();
+      setResult(imported);
+      setAnalysis(imported.analysis);
       form.reset();
       await spec.reload();
       onImported();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Import failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reanalyze() {
+    setBusy(true);
+    setError(null);
+    try {
+      setAnalysis(await api.analyzeSpec(apiId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Analysis failed");
     } finally {
       setBusy(false);
     }
@@ -122,6 +141,14 @@ export function SpecImport({
           </form>
         </>
       )}
+      {canWrite && spec.data && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button className={buttonClass} disabled={busy} onClick={() => void reanalyze()}>
+            Re-run security analysis
+          </button>
+          <span className="text-xs text-zinc-500">Static checks on the imported spec. No traffic is sent to the API.</span>
+        </div>
+      )}
       <ErrorText message={error ?? spec.error} />
       {result && (
         <div className="text-sm" role="status">
@@ -143,6 +170,27 @@ export function SpecImport({
               Skipped: {result.skipped.join("; ")}
             </p>
           )}
+        </div>
+      )}
+      {analysis && (
+        <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800" role="status">
+          <p className="font-medium">
+            Security analysis: {analysis.findings} finding(s)
+            <span className="font-normal text-zinc-500">
+              {" "}
+              · {analysis.created} new, {analysis.updated} already known, {analysis.resolved} resolved
+            </span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SEVERITIES.filter((s) => analysis.by_severity[s]).map((s) => (
+              <Badge key={s} tone={s}>
+                {s} {analysis.by_severity[s]}
+              </Badge>
+            ))}
+          </div>
+          <Link href="/findings" className="w-fit text-accent underline underline-offset-4">
+            View findings →
+          </Link>
         </div>
       )}
     </section>

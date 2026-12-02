@@ -63,6 +63,14 @@ export interface SpecInfo {
   imported_at: string;
 }
 
+export interface AnalysisSummary {
+  findings: number;
+  created: number;
+  updated: number;
+  resolved: number;
+  by_severity: Record<string, number>;
+}
+
 export interface ImportResult {
   spec: SpecInfo;
   servers: string[];
@@ -71,6 +79,7 @@ export interface ImportResult {
   updated: number;
   marked_undocumented: number;
   skipped: string[];
+  analysis: AnalysisSummary | null;
 }
 
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
@@ -331,6 +340,7 @@ export const api = {
     body.append("file", file);
     return request<ImportResult>(`/apis/${apiId}/spec/upload`, { method: "POST", body });
   },
+  analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),
   importSpecUrl: (apiId: number, url: string) =>
     request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),
   listFindings: (f: FindingFilters = {}) => {
