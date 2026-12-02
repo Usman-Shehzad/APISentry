@@ -17,6 +17,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Every page renders behind AuthGate, which waits for the in-memory session to resolve before showing
+// children, so no page segment is part of the static shell. Opt the app out of instant-navigation validation.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "API Sentinel",
   description: "API security assessment and continuous testing",
