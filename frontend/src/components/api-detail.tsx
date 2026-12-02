@@ -54,7 +54,7 @@ export function ApiDetail({ id }: { id: number }) {
       </div>
       <ErrorText message={actionError} />
 
-      <SpecImport apiId={id} onImported={endpoints.reload} />
+      <SpecImport apiId={id} baseUrl={a.base_url} authorized={a.authorized} onImported={endpoints.reload} />
 
       <section className="flex flex-col gap-4">
         <h2 className="font-medium">Endpoints</h2>

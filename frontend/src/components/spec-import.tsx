@@ -3,27 +3,27 @@
 import { useState, type FormEvent } from "react";
 import { api, type ImportResult } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { buttonClass, ErrorText } from "@/components/ui";
+import { buttonClass, ErrorText, inputClass } from "@/components/ui";
 
-export function SpecImport({ apiId, onImported }: { apiId: number; onImported: () => void }) {
+interface Props {
+  apiId: number;
+  baseUrl: string;
+  authorized: boolean;
+  onImported: () => void;
+}
+
+export function SpecImport({ apiId, baseUrl, authorized, onImported }: Props) {
   const spec = useFetch(() => api.getSpec(apiId), apiId);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const file = new FormData(form).get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      setError("Choose an OpenAPI / Swagger file (.json, .yaml, .yml)");
-      return;
-    }
+  async function run(action: () => Promise<ImportResult>, form: HTMLFormElement) {
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      setResult(await api.uploadSpec(apiId, file));
+      setResult(await action());
       form.reset();
       await spec.reload();
       onImported();
@@ -32,6 +32,28 @@ export function SpecImport({ apiId, onImported }: { apiId: number; onImported: (
     } finally {
       setBusy(false);
     }
+  }
+
+  function submitFile(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const file = new FormData(form).get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      setError("Choose an OpenAPI / Swagger file (.json, .yaml, .yml)");
+      return;
+    }
+    void run(() => api.uploadSpec(apiId, file), form);
+  }
+
+  function submitUrl(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const url = String(new FormData(form).get("url") ?? "").trim();
+    if (!url) {
+      setError("Enter the URL of the specification");
+      return;
+    }
+    void run(() => api.importSpecUrl(apiId, url), form);
   }
 
   return (
@@ -45,11 +67,29 @@ export function SpecImport({ apiId, onImported }: { apiId: number; onImported: (
       ) : (
         !spec.loading && <p className="text-sm text-zinc-500">No specification imported yet.</p>
       )}
-      <form onSubmit={submit} className="flex flex-wrap items-center gap-3">
+      <form onSubmit={submitFile} className="flex flex-wrap items-center gap-3">
         <input type="file" name="file" accept=".json,.yaml,.yml,application/json" className="text-sm" />
         <button className={buttonClass} disabled={busy}>
-          {busy ? "Importing…" : spec.data ? "Re-import" : "Import"}
+          {busy ? "Importing…" : spec.data ? "Re-import file" : "Import file"}
         </button>
+      </form>
+      <form onSubmit={submitUrl} className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            name="url"
+            disabled={!authorized}
+            placeholder={`${baseUrl}/openapi.json`}
+            className={`${inputClass} max-w-md font-mono text-xs`}
+          />
+          <button className={buttonClass} disabled={busy || !authorized}>
+            Import from URL
+          </button>
+        </div>
+        <p className="text-xs text-zinc-500">
+          {authorized
+            ? `The URL must be on the same host and port as ${baseUrl}.`
+            : "Mark the API as authorized to fetch a specification from its URL."}
+        </p>
       </form>
       <ErrorText message={error ?? spec.error} />
       {result && (

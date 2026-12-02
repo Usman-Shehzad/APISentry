@@ -130,6 +130,8 @@ export const api = {
     body.append("file", file);
     return request<ImportResult>(`/apis/${apiId}/spec/upload`, { method: "POST", body });
   },
+  importSpecUrl: (apiId: number, url: string) =>
+    request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),
   listEndpoints: (apiId: number) => request<Endpoint[]>(`/apis/${apiId}/endpoints`),
   addEndpoint: (apiId: number, data: EndpointInput) =>
     request<Endpoint>(`/apis/${apiId}/endpoints`, json("POST", data)),
