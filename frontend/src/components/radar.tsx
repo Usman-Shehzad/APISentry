@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from "react";
  * "discovers" targets at random positions the moment it passes them. Discoveries fade out after a
  * while and are replaced by new random ones, so the picture never repeats.
  */
-const PERIOD_MS = 16000; // one full clockwise turn
-const LIFETIME_MS = 22000; // how long a discovery stays on screen
-const SLOTS = 8;
+const PERIOD_MS = 30000; // one full clockwise turn (12 degrees per second)
+const LIFETIME_MS = 34000; // how long a discovery stays on screen
+const MAX_TARGETS = 6; // on screen or waiting at once
+const SPAWN_MIN_MS = 4500; // a new target is armed every 4.5 to 9 seconds, so they trickle in
+const SPAWN_JITTER_MS = 4500;
 
 const NORMAL = [
   "GET /users/{id}",
@@ -36,11 +38,11 @@ type Target = {
 
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
-function makeTarget(id: number): Target {
+function makeTarget(id: number, angle: number): Target {
   const alert = Math.random() < 0.3;
   return {
     id,
-    angle: Math.random() * 360,
+    angle,
     r: 0.2 + Math.random() * 0.68,
     label: alert ? pick(ALERTS) : pick(NORMAL),
     alert,
@@ -49,18 +51,16 @@ function makeTarget(id: number): Target {
   };
 }
 
-type LogLine = { id: number; text: string; alert: boolean };
-
 export function Radar() {
   const sweepRef = useRef<HTMLDivElement>(null);
   const slots = useRef<Target[]>([]);
   const els = useRef(new Map<number, HTMLDivElement>());
   const [visible, setVisible] = useState<Target[]>([]);
-  const [log, setLog] = useState<LogLine[]>([]);
 
   useEffect(() => {
     let nextId = 0;
-    slots.current = Array.from({ length: SLOTS }, () => makeTarget(nextId++));
+    slots.current = [];
+    let nextSpawn = performance.now() + 1500; // first target shortly after load
     const start = performance.now();
     let prev = 0;
     let frame = 0;
@@ -72,28 +72,29 @@ export function Radar() {
       if (sweepRef.current) sweepRef.current.style.transform = `rotate(${angle}deg)`;
 
       let changed = false;
-      const found: Target[] = [];
-      slots.current.forEach((t, i) => {
-        if (t.foundAt === null) {
-          const crossed = prev <= angle ? t.angle > prev && t.angle <= angle : t.angle > prev || t.angle <= angle;
-          if (crossed) {
-            t.foundAt = now;
-            found.push(t);
-            changed = true;
-          }
-        } else if (now - t.foundAt > LIFETIME_MS) {
-          slots.current[i] = makeTarget(nextId++); // replaced by a new random, undiscovered target
-          els.current.delete(t.id);
+
+      // Arm one new target at a time, a little ahead of the beam, so discoveries arrive gradually.
+      if (now >= nextSpawn && slots.current.length < MAX_TARGETS) {
+        slots.current.push(makeTarget(nextId++, (angle + 25 + Math.random() * 110) % 360));
+        nextSpawn = now + SPAWN_MIN_MS + Math.random() * SPAWN_JITTER_MS;
+      }
+
+      for (const t of slots.current) {
+        if (t.foundAt !== null) continue;
+        const crossed = prev <= angle ? t.angle > prev && t.angle <= angle : t.angle > prev || t.angle <= angle;
+        if (crossed) {
+          t.foundAt = now;
           changed = true;
         }
-      });
+      }
+      const alive = slots.current.filter((t) => t.foundAt === null || now - t.foundAt <= LIFETIME_MS);
+      if (alive.length !== slots.current.length) {
+        slots.current.filter((t) => !alive.includes(t)).forEach((t) => els.current.delete(t.id));
+        slots.current = alive;
+        changed = true;
+      }
       prev = angle;
 
-      if (found.length) {
-        setLog((l) =>
-          [...found.map((t) => ({ id: t.id, text: t.alert ? `Suspected: ${t.label}` : `Discovered ${t.label}`, alert: t.alert })), ...l].slice(0, 4),
-        );
-      }
       if (changed) sync();
 
       // Per-frame blip look: pop in, then fade out near the end of its life; a soft ring pulses meanwhile.
@@ -102,13 +103,13 @@ export function Radar() {
         const el = els.current.get(t.id);
         if (!el) continue;
         const age = now - t.foundAt;
-        const fadeOut = Math.max(0, Math.min(1, (age - (LIFETIME_MS - 3000)) / 3000));
-        const popIn = Math.min(1, age / 800);
+        const fadeOut = Math.max(0, Math.min(1, (age - (LIFETIME_MS - 4000)) / 4000));
+        const popIn = Math.min(1, age / 1000);
         el.style.opacity = String(popIn * (1 - fadeOut));
         el.style.transform = `translate(-50%, -50%) scale(${0.4 + 0.6 * popIn})`;
         const ring = el.firstElementChild as HTMLElement | null;
         if (ring) {
-          const p = (age % 3600) / 3600;
+          const p = (age % 4800) / 4800;
           ring.style.transform = `scale(${0.6 + p * 2.4})`;
           ring.style.opacity = String(0.65 * (1 - p));
         }
@@ -121,7 +122,7 @@ export function Radar() {
   }, []);
 
   return (
-    <div className="flex w-full max-w-[min(46rem,58vh)] flex-col gap-5">
+    <div className="flex w-full max-w-[min(46rem,62vh)] flex-col">
       <div aria-hidden className="relative aspect-square w-full">
         <div className="absolute inset-0 rounded-full bg-indigo-500/10 blur-3xl" />
         <div className="absolute inset-0 overflow-hidden rounded-full border border-white/15 bg-[radial-gradient(circle,rgb(99_102_241/0.14),transparent_70%)]">
@@ -170,20 +171,6 @@ export function Radar() {
           );
         })}
       </div>
-
-      {/* Live scan log: one line per discovery, newest first. */}
-      <ul aria-live="off" className="flex min-h-[5.5rem] flex-col gap-1.5 font-mono text-xs">
-        {log.map((l, i) => (
-          <li
-            key={l.id}
-            className={`flex items-center gap-2 ${l.alert ? "text-rose-300" : "text-indigo-200/70"}`}
-            style={{ opacity: 1 - i * 0.22 }}
-          >
-            <span className={`size-1.5 rounded-full ${l.alert ? "bg-rose-400" : "bg-emerald-400"}`} />
-            {l.text}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

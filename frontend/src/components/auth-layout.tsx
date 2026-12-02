@@ -22,11 +22,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <Wordmark onDark />
         </div>
 
-        <div className="animate-fade-up flex justify-center py-8" style={{ animationDelay: "0.1s" }}>
+        <div className="my-auto flex flex-col items-center gap-10">
+        <div className="animate-fade-up flex w-full justify-center" style={{ animationDelay: "0.1s" }}>
           <Radar />
         </div>
 
-        <div className="animate-fade-up max-w-lg" style={{ animationDelay: "0.2s" }}>
+        <div className="animate-fade-up max-w-lg self-start" style={{ animationDelay: "0.2s" }}>
           <h2 className="text-4xl leading-[1.1] font-semibold tracking-tight">
             See every endpoint.
             <br />
@@ -38,6 +39,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             Inventory your APIs, test only what you are authorized to test, and keep the request and response
             evidence behind every finding.
           </p>
+        </div>
         </div>
       </aside>
 
