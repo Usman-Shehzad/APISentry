@@ -9,6 +9,7 @@ from app.modules.findings.router import router as findings_router
 from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.openapi.router import router as openapi_router
+from app.modules.organizations.router import router as organizations_router
 
 app = FastAPI(title=settings.app_name, version=settings.version)
 
@@ -23,6 +24,7 @@ app.add_middleware(
 # Public: health and the auth endpoints themselves. Everything else requires a signed-in user.
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(organizations_router)  # authenticates per route; role-checked inside
 _protected = [Depends(get_current_user)]
 app.include_router(inventory_router, dependencies=_protected)
 app.include_router(openapi_router, dependencies=_protected)

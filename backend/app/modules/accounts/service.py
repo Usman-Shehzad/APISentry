@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.modules.accounts import security
 from app.modules.accounts.models import RefreshToken, User
+from app.modules.organizations import service as organizations
 
 
 class EmailTakenError(Exception):
@@ -45,6 +46,10 @@ def register(db: Session, email: str, password: str, full_name: str | None) -> U
     )
     db.add(user)
     try:
+        db.flush()  # surfaces a duplicate email before anything else is created
+        # Every account starts with its own workspace, created in the same transaction.
+        name = user.full_name or user.email.split("@")[0]
+        organizations.create_org(db, user, f"{name}'s workspace", commit=False)
         db.commit()
     except IntegrityError as exc:
         db.rollback()

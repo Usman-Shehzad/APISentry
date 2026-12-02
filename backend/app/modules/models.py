@@ -4,5 +4,6 @@ from app.modules.accounts import models as accounts_models
 from app.modules.findings import models as findings_models
 from app.modules.inventory import models as inventory_models
 from app.modules.openapi import models as openapi_models
+from app.modules.organizations import models as organizations_models
 
-__all__ = ["accounts_models", "findings_models", "inventory_models", "openapi_models"]
+__all__ = ["accounts_models", "findings_models", "inventory_models", "openapi_models", "organizations_models"]
