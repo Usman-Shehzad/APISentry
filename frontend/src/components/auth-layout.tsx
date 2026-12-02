@@ -17,8 +17,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           />
           <div className="absolute inset-0 opacity-[0.10] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:52px_52px] [mask-image:radial-gradient(ellipse_at_50%_50%,black,transparent_75%)]" />
         </div>
-        <div className="animate-fade-up flex w-full justify-center" style={{ animationDelay: "0.1s" }}>
+        <div className="animate-fade-up flex w-full flex-col items-center gap-5" style={{ animationDelay: "0.1s" }}>
           <Radar />
+          <p className="max-w-sm text-center text-xs leading-relaxed text-zinc-500">
+            Maps your API attack surface and flags risks as they appear, on the APIs you are authorized to test.
+          </p>
         </div>
       </aside>
 
