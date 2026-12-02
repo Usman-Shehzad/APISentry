@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, type AuthType, type Environment } from "@/lib/api";
+import { usePermissions } from "@/components/org-provider";
 import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
 
 const ENVIRONMENTS: Environment[] = ["dev", "staging", "prod", "lab"];
@@ -10,6 +11,7 @@ const AUTH_TYPES: AuthType[] = ["none", "bearer", "api_key", "basic"];
 export function ApiForm({ onCreated }: { onCreated: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { canAuthorize } = usePermissions();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,9 +63,15 @@ export function ApiForm({ onCreated }: { onCreated: () => void }) {
       <Field label="Notes">
         <input name="notes" className={inputClass} />
       </Field>
-      <label className="flex items-center gap-2 self-end text-sm">
-        <input type="checkbox" name="authorized" />I own this API or have written authorization to test it
-      </label>
+      {canAuthorize ? (
+        <label className="flex items-center gap-2 self-end text-sm">
+          <input type="checkbox" name="authorized" />I own this API or have written authorization to test it
+        </label>
+      ) : (
+        <p className="self-end text-xs text-zinc-500">
+          An admin must confirm authorization before this API can be tested.
+        </p>
+      )}
       <div className="flex items-center gap-3 sm:col-span-2">
         <button className={buttonClass} disabled={busy}>
           {busy ? "Registering…" : "Register"}

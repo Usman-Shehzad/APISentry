@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { EndpointForm } from "@/components/endpoint-form";
+import { usePermissions } from "@/components/org-provider";
 import { SpecImport } from "@/components/spec-import";
 import { Badge, ErrorText } from "@/components/ui";
 
@@ -13,6 +14,7 @@ export function ApiDetail({ id }: { id: number }) {
   const apiState = useFetch(() => api.getApi(id), id);
   const endpoints = useFetch(() => api.listEndpoints(id), id);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { canWrite, canAuthorize } = usePermissions();
 
   async function run(action: () => Promise<unknown>, after: () => void | Promise<void>) {
     setActionError(null);
@@ -35,30 +37,45 @@ export function ApiDetail({ id }: { id: number }) {
         <Badge tone={a.authorized ? "green" : "red"}>{a.authorized ? "authorized" : "not authorized"}</Badge>
         <span className="font-mono text-xs text-zinc-500">{a.base_url}</span>
       </div>
-      <div className="flex gap-3 text-sm">
-        <button
-          className="underline"
-          onClick={() => run(() => api.updateApi(id, { authorized: !a.authorized }), apiState.reload)}
-        >
-          {a.authorized ? "Revoke authorization" : "Mark as authorized"}
-        </button>
-        <button
-          className="text-red-600 underline"
-          onClick={() => {
-            if (confirm(`Delete ${a.name} and all its endpoints?`))
-              void run(() => api.deleteApi(id), () => router.push("/apis"));
-          }}
-        >
-          Delete API
-        </button>
-      </div>
+      {a.authorized && a.authorized_at && (
+        <p className="text-xs text-zinc-500">
+          Authorization confirmed {new Date(a.authorized_at).toLocaleString()}
+        </p>
+      )}
+      {canWrite && (
+        <div className="flex gap-3 text-sm">
+          {(a.authorized || canAuthorize) && (
+            <button
+              className="underline"
+              onClick={() => run(() => api.updateApi(id, { authorized: !a.authorized }), apiState.reload)}
+            >
+              {a.authorized ? "Revoke authorization" : "Mark as authorized"}
+            </button>
+          )}
+          <button
+            className="text-red-600 underline"
+            onClick={() => {
+              if (confirm(`Delete ${a.name} and all its endpoints?`))
+                void run(() => api.deleteApi(id), () => router.push("/apis"));
+            }}
+          >
+            Delete API
+          </button>
+        </div>
+      )}
       <ErrorText message={actionError} />
 
-      <SpecImport apiId={id} baseUrl={a.base_url} authorized={a.authorized} onImported={endpoints.reload} />
+      <SpecImport
+        apiId={id}
+        baseUrl={a.base_url}
+        authorized={a.authorized}
+        canWrite={canWrite}
+        onImported={endpoints.reload}
+      />
 
       <section className="flex flex-col gap-4">
         <h2 className="font-medium">Endpoints</h2>
-        <EndpointForm apiId={id} onAdded={endpoints.reload} />
+        {canWrite && <EndpointForm apiId={id} onAdded={endpoints.reload} />}
         <ErrorText message={endpoints.error} />
         {!endpoints.data?.length ? (
           <p className="text-sm text-zinc-500">No endpoints yet.</p>
@@ -83,12 +100,14 @@ export function ApiDetail({ id }: { id: number }) {
                   <td>{ep.source}</td>
                   <td>{ep.spec_status}</td>
                   <td className="text-right">
-                    <button
-                      className="text-red-600 underline"
-                      onClick={() => run(() => api.deleteEndpoint(id, ep.id), endpoints.reload)}
-                    >
-                      Remove
-                    </button>
+                    {canWrite && (
+                      <button
+                        className="text-red-600 underline"
+                        onClick={() => run(() => api.deleteEndpoint(id, ep.id), endpoints.reload)}
+                      >
+                        Remove
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

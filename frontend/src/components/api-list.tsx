@@ -4,14 +4,20 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { ApiForm } from "@/components/api-form";
+import { usePermissions } from "@/components/org-provider";
 import { Badge, ErrorText } from "@/components/ui";
 
 export function ApiList() {
   const { data, error, loading, reload } = useFetch(api.listApis);
+  const { canWrite } = usePermissions();
 
   return (
     <div className="flex flex-col gap-6">
-      <ApiForm onCreated={reload} />
+      {canWrite ? (
+        <ApiForm onCreated={reload} />
+      ) : (
+        <p className="text-sm text-zinc-500">You have read-only access in this organization.</p>
+      )}
       <ErrorText message={error} />
       {loading ? (
         <p className="text-sm text-zinc-500">Loading…</p>

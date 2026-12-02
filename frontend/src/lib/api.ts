@@ -11,6 +11,8 @@ export interface Api {
   environment: Environment;
   auth_type: AuthType;
   authorized: boolean;
+  authorized_by_user_id: number | null;
+  authorized_at: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;

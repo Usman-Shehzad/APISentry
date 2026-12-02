@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, type Organization } from "@/lib/api";
+import { api, roleAtLeast, type Organization, type Role } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { setCurrentOrgId } from "@/lib/session";
 
@@ -21,6 +21,17 @@ export function useOrg(): OrgContext {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("useOrg must be used inside <OrgProvider>");
   return ctx;
+}
+
+/** What the signed-in user may do in the current organization (the server enforces this too). */
+export function usePermissions(): { role: Role | null; canWrite: boolean; canAuthorize: boolean } {
+  const { current } = useOrg();
+  const role = current?.role ?? null;
+  return {
+    role,
+    canWrite: role !== null && roleAtLeast(role, "analyst"), // inventory, imports, triage
+    canAuthorize: role !== null && roleAtLeast(role, "admin"), // attest an API may be tested
+  };
 }
 
 function remembered(): number | null {

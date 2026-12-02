@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, type Evidence, type FindingStatus } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
+import { usePermissions } from "@/components/org-provider";
 import { Badge, ErrorText } from "@/components/ui";
 
 const ACTIONS: { status: FindingStatus; label: string }[] = [
@@ -16,7 +17,9 @@ function Block({ title, children }: { title: string; children: string }) {
   return (
     <div>
       <div className="text-xs font-medium text-zinc-500">{title}</div>
-      <pre className="max-h-72 overflow-auto rounded bg-zinc-100 p-2 text-xs dark:bg-zinc-900">{children}</pre>
+      <pre className="max-h-72 overflow-auto rounded bg-zinc-100 p-2 text-xs dark:bg-zinc-900">
+        {children}
+      </pre>
     </div>
   );
 }
@@ -27,14 +30,18 @@ function EvidenceCard({ e }: { e: Evidence }) {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <strong>{e.label}</strong>
         {e.account_context && <Badge tone="gray">{e.account_context}</Badge>}
-        <span className="text-xs text-zinc-500">{new Date(e.captured_at).toLocaleString()}</span>
+        <span className="text-xs text-zinc-500">
+          {new Date(e.captured_at).toLocaleString()}
+        </span>
       </div>
       {e.note && <p className="text-sm">{e.note}</p>}
       {(e.request_method || e.request_url) && (
         <Block title="Request">
           {[
             `${e.request_method ?? ""} ${e.request_url ?? ""}`.trim(),
-            ...Object.entries(e.request_headers ?? {}).map(([k, v]) => `${k}: ${String(v)}`),
+            ...Object.entries(e.request_headers ?? {}).map(
+              ([k, v]) => `${k}: ${String(v)}`,
+            ),
             ...(e.request_body ? ["", e.request_body] : []),
           ].join("\n")}
         </Block>
@@ -42,7 +49,9 @@ function EvidenceCard({ e }: { e: Evidence }) {
       {e.response_status !== null && (
         <Block title={`Response ${e.response_status}`}>
           {[
-            ...Object.entries(e.response_headers ?? {}).map(([k, v]) => `${k}: ${String(v)}`),
+            ...Object.entries(e.response_headers ?? {}).map(
+              ([k, v]) => `${k}: ${String(v)}`,
+            ),
             ...(e.response_body ? ["", e.response_body] : []),
           ].join("\n")}
         </Block>
@@ -52,8 +61,14 @@ function EvidenceCard({ e }: { e: Evidence }) {
 }
 
 export function FindingDetail({ id }: { id: number }) {
-  const { data: f, error, loading, reload } = useFetch(() => api.getFinding(id), id);
+  const {
+    data: f,
+    error,
+    loading,
+    reload,
+  } = useFetch(() => api.getFinding(id), id);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { canWrite } = usePermissions();
 
   async function setStatus(status: FindingStatus) {
     setActionError(null);
@@ -76,22 +91,31 @@ export function FindingDetail({ id }: { id: number }) {
           <h1 className="text-2xl font-semibold">{f.title}</h1>
         </div>
         <div className="flex flex-wrap gap-x-4 text-sm text-zinc-600 dark:text-zinc-400">
-          {f.method && f.path && <span className="font-mono text-xs">{`${f.method} ${f.path}`}</span>}
+          {f.method && f.path && (
+            <span className="font-mono text-xs">{`${f.method} ${f.path}`}</span>
+          )}
           {f.owasp_category && <span>OWASP {f.owasp_category}</span>}
           <span>Confidence: {f.confidence}</span>
           <span>Check: {f.check_id}</span>
-          <span>First seen {new Date(f.first_seen_at).toLocaleDateString()}</span>
+          <span>
+            First seen {new Date(f.first_seen_at).toLocaleDateString()}
+          </span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-zinc-500">Status:</span>
         <strong>{f.status.replace("_", " ")}</strong>
-        {ACTIONS.filter((a) => a.status !== f.status).map((a) => (
-          <button key={a.status} className="underline" onClick={() => setStatus(a.status)}>
-            {a.label}
-          </button>
-        ))}
+        {canWrite &&
+          ACTIONS.filter((a) => a.status !== f.status).map((a) => (
+            <button
+              key={a.status}
+              className="underline"
+              onClick={() => setStatus(a.status)}
+            >
+              {a.label}
+            </button>
+          ))}
       </div>
       <ErrorText message={actionError} />
 
@@ -108,7 +132,9 @@ export function FindingDetail({ id }: { id: number }) {
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Evidence</h2>
         {f.evidence.length === 0 ? (
-          <p className="text-sm text-zinc-500">No evidence captured for this finding.</p>
+          <p className="text-sm text-zinc-500">
+            No evidence captured for this finding.
+          </p>
         ) : (
           f.evidence.map((e) => <EvidenceCard key={e.id} e={e} />)
         )}
