@@ -1,11 +1,25 @@
-from fastapi import APIRouter, HTTPException, UploadFile, status
+from typing import Annotated
 
-from app.modules.inventory.deps import ApiDep, DbSession
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+
+from app.modules.inventory.deps import ApiDep, AuthorizedApiDep, DbSession
 from app.modules.openapi import service
+from app.modules.openapi.fetch import (
+    MAX_SPEC_BYTES,
+    SpecFetchError,
+    fetch_spec,
+    get_http_client,
+)
 from app.modules.openapi.parser import SpecError, parse_spec
-from app.modules.openapi.schemas import ImportResult, SpecRead
+from app.modules.openapi.schemas import ImportResult, SpecRead, UrlImportRequest
 
-MAX_SPEC_BYTES = 5 * 1024 * 1024
+HttpClient = Annotated[httpx.Client, Depends(get_http_client)]
+_FETCH_STATUS = {
+    "forbidden": status.HTTP_422_UNPROCESSABLE_CONTENT,
+    "too_large": status.HTTP_413_CONTENT_TOO_LARGE,
+    "upstream": status.HTTP_502_BAD_GATEWAY,
+}
 
 router = APIRouter(prefix="/apis/{api_id}/spec", tags=["openapi"])
 
@@ -21,6 +35,19 @@ def import_spec_file(api: ApiDep, db: DbSession, file: UploadFile):
     except SpecError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     return service.import_spec(db, api, parsed, source="upload")
+
+
+@router.post("/url", response_model=ImportResult)
+def import_spec_url(data: UrlImportRequest, api: AuthorizedApiDep, db: DbSession, client: HttpClient):
+    """Fetch the spec from the API itself. Requires authorization and a same-origin URL."""
+    try:
+        raw = fetch_spec(client, data.url.strip(), api.base_url)
+        parsed = parse_spec(raw)
+    except SpecFetchError as exc:
+        raise HTTPException(_FETCH_STATUS[exc.kind], str(exc)) from exc
+    except SpecError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    return service.import_spec(db, api, parsed, source="url")
 
 
 @router.get("", response_model=SpecRead)
