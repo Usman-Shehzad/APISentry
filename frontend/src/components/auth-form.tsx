@@ -62,10 +62,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   let i = 0;
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-5">
-      <div className="animate-fade-up text-center" style={stagger(i++)}>
-        <h1 className="text-2xl font-semibold tracking-tight">{isLogin ? "Welcome back" : "Create your account"}</h1>
-        <p className="mt-1 text-sm text-indigo-200/60">
+    <form onSubmit={submit} className="flex w-full flex-col gap-5 [&>*]:w-full">
+      <div className="animate-fade-up mb-3 text-center" style={stagger(i++)}>
+        <p className="text-sm leading-relaxed text-indigo-200/60">
           {isLogin ? "Sign in to continue to your workspace." : "Start assessing your APIs in minutes."}
         </p>
       </div>
@@ -110,10 +109,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
       <button
         disabled={busy}
-        className="animate-fade-up group relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl bg-linear-to-r from-indigo-500 to-violet-500 text-sm font-medium text-white shadow-lg shadow-indigo-500/30 transition hover:shadow-indigo-500/50 active:scale-[0.985] disabled:opacity-70"
+        className="animate-fade-up animate-gradient-flow group relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl bg-linear-to-r from-indigo-500 via-violet-500 to-indigo-500 bg-[length:200%_100%] text-sm font-medium text-white shadow-lg shadow-indigo-500/30 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/45 active:translate-y-0 active:scale-[0.985] disabled:opacity-70 disabled:hover:translate-y-0"
         style={stagger(i++)}
       >
-        <span aria-hidden className="animate-shimmer absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-white/25 blur-sm" />
         <span className="relative flex items-center gap-2">
           {busy ? (
             <>

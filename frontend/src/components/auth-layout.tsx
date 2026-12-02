@@ -29,12 +29,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <div className="absolute -right-24 bottom-0 size-[18rem] rounded-full bg-cyan-500/15 blur-[100px]" />
         </div>
         <div className="relative mx-auto w-full max-w-sm">
-          <Link href="/" className="animate-fade-up mb-10 flex items-center justify-center gap-3 text-2xl font-semibold">
+          <Link href="/" className="animate-fade-up mb-3 flex items-center justify-center gap-3 text-2xl font-semibold">
             <LogoTile size="size-11" icon="size-6" />
             <Wordmark onDark />
           </Link>
           {children}
-          <div className="animate-fade-up mt-10 flex items-center justify-center gap-2 text-center text-xs text-indigo-200/50" style={{ animationDelay: "0.7s" }}>
+          <div className="animate-fade-up mt-8 flex items-center justify-center gap-2 text-center text-xs text-indigo-200/50" style={{ animationDelay: "0.7s" }}>
             <LockIcon className="size-4 shrink-0" />
             Use only on systems you own or are explicitly authorized to test.
           </div>
