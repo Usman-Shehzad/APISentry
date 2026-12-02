@@ -8,10 +8,15 @@ import { useEffect, useRef, useState } from "react";
  * while and are replaced by new random ones, so the picture never repeats.
  */
 const PERIOD_MS = 30000; // one full clockwise turn (12 degrees per second)
-const LIFETIME_MS = 34000; // how long a discovery stays on screen
-const MAX_TARGETS = 6; // on screen or waiting at once
-const SPAWN_MIN_MS = 4500; // a new target is armed every 4.5 to 9 seconds, so they trickle in
-const SPAWN_JITTER_MS = 4500;
+const LIFETIME_MS = 13000; // each discovery hides itself after about 13 seconds
+const FADE_IN_MS = 900;
+const FADE_OUT_MS = 3000;
+const MAX_TARGETS = 7; // on screen or waiting at once
+const SPAWN_MIN_MS = 1200; // a new target is armed every 1.2 to 3 seconds
+const SPAWN_JITTER_MS = 1800;
+
+const smooth = (x: number) => x * x * (3 - 2 * x); // smoothstep ease in/out
+const easeOut = (x: number) => 1 - (1 - x) ** 3;
 
 const NORMAL = [
   "GET /users/{id}",
@@ -60,7 +65,7 @@ export function Radar() {
   useEffect(() => {
     let nextId = 0;
     slots.current = [];
-    let nextSpawn = performance.now() + 1500; // first target shortly after load
+    let nextSpawn = performance.now() + 500; // first target almost immediately
     const start = performance.now();
     let prev = 0;
     let frame = 0;
@@ -75,7 +80,7 @@ export function Radar() {
 
       // Arm one new target at a time, a little ahead of the beam, so discoveries arrive gradually.
       if (now >= nextSpawn && slots.current.length < MAX_TARGETS) {
-        slots.current.push(makeTarget(nextId++, (angle + 25 + Math.random() * 110) % 360));
+        slots.current.push(makeTarget(nextId++, (angle + 12 + Math.random() * 70) % 360));
         nextSpawn = now + SPAWN_MIN_MS + Math.random() * SPAWN_JITTER_MS;
       }
 
@@ -103,15 +108,15 @@ export function Radar() {
         const el = els.current.get(t.id);
         if (!el) continue;
         const age = now - t.foundAt;
-        const fadeOut = Math.max(0, Math.min(1, (age - (LIFETIME_MS - 4000)) / 4000));
-        const popIn = Math.min(1, age / 1000);
+        const fadeOut = smooth(Math.max(0, Math.min(1, (age - (LIFETIME_MS - FADE_OUT_MS)) / FADE_OUT_MS)));
+        const popIn = easeOut(Math.min(1, age / FADE_IN_MS));
         el.style.opacity = String(popIn * (1 - fadeOut));
-        el.style.transform = `translate(-50%, -50%) scale(${0.4 + 0.6 * popIn})`;
+        el.style.transform = `translate3d(-50%, -50%, 0) scale(${(0.5 + 0.5 * popIn) * (1 - 0.15 * fadeOut)})`;
         const ring = el.firstElementChild as HTMLElement | null;
         if (ring) {
-          const p = (age % 4800) / 4800;
-          ring.style.transform = `scale(${0.6 + p * 2.4})`;
-          ring.style.opacity = String(0.65 * (1 - p));
+          const p = easeOut((age % 3200) / 3200);
+          ring.style.transform = `scale(${0.6 + p * 2.2})`;
+          ring.style.opacity = String(0.6 * (1 - p) * (1 - fadeOut));
         }
       }
       frame = requestAnimationFrame(tick);
@@ -138,7 +143,7 @@ export function Radar() {
           {/* Beam: rotated every frame by the loop above; positive rotation is clockwise. */}
           <div
             ref={sweepRef}
-            className="absolute inset-0 origin-center rounded-full will-change-transform [background:conic-gradient(from_0deg,transparent_0deg,transparent_240deg,rgb(34_211_238/0.06)_300deg,rgb(129_140_248/0.55)_360deg)]"
+            className="absolute inset-0 origin-center rounded-full blur-[0.6px] will-change-transform [backface-visibility:hidden] [background:conic-gradient(from_0deg,transparent_0deg,transparent_190deg,rgb(34_211_238/0.025)_235deg,rgb(99_102_241/0.10)_285deg,rgb(129_140_248/0.28)_330deg,rgb(129_140_248/0.5)_360deg)]"
           >
             <div className="absolute top-0 left-1/2 h-1/2 w-0.5 -translate-x-1/2 bg-linear-to-t from-white/90 via-indigo-300/60 to-transparent" />
           </div>
