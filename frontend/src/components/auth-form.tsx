@@ -33,7 +33,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto flex w-full max-w-sm flex-col gap-4">
+    <form onSubmit={submit} className="card mx-auto mt-10 flex w-full max-w-sm flex-col gap-4 p-6">
       <h1 className="text-2xl font-semibold">{isLogin ? "Sign in" : "Create your account"}</h1>
       {!isLogin && (
         <Field label="Full name (optional)">

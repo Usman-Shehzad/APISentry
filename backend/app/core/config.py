@@ -5,7 +5,7 @@ _DEV_SECRET = "dev-only-insecure-secret-change-me-0123456789"
 
 
 class Settings(BaseSettings):
-    app_name: str = "API Sentinel"
+    app_name: str = "APISentry"
     version: str = "0.1.0"
     environment: str = "dev"  # dev | staging | prod
     database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"

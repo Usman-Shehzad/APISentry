@@ -7,7 +7,7 @@ import type { Severity } from "@/lib/api";
 
 function Card({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
   return (
-    <div className="rounded border border-zinc-200 p-4 dark:border-zinc-800">
+    <div className="card p-4">
       <div className={`text-2xl font-semibold ${warn && value > 0 ? "text-red-600 dark:text-red-400" : ""}`}>
         {value}
       </div>

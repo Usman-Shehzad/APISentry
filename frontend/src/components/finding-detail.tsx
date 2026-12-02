@@ -26,7 +26,7 @@ function Block({ title, children }: { title: string; children: string }) {
 
 function EvidenceCard({ e }: { e: Evidence }) {
   return (
-    <div className="flex flex-col gap-2 rounded border border-zinc-200 p-3 dark:border-zinc-800">
+    <div className="flex flex-col gap-2 card p-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <strong>{e.label}</strong>
         {e.account_context && <Badge tone="gray">{e.account_context}</Badge>}

@@ -67,7 +67,7 @@ export function SpecImport({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded border border-zinc-200 p-4 dark:border-zinc-800">
+    <section className="flex flex-col gap-3 card p-4">
       <h2 className="font-medium">OpenAPI specification</h2>
       {spec.data ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">

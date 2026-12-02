@@ -1,4 +1,4 @@
-# API Sentinel — Development Plan
+# APISentry — Development Plan
 
 API security assessment & continuous testing framework.
 
@@ -11,7 +11,7 @@ API security assessment & continuous testing framework.
 
 ## 0. Product model: multi-tenant SaaS
 
-API Sentinel is a SaaS platform: many customers (organizations) use one deployment, and **one organization must never see another's data.**
+APISentry is a SaaS platform: many customers (organizations) use one deployment, and **one organization must never see another's data.**
 
 - **Accounts:** email + password sign-up/login (hashed passwords, short-lived access JWT + refresh), logout, password change.
 - **Organizations (workspaces):** every user belongs to one or more organizations; every resource (API, endpoint, spec, finding, scan, test account) carries `organization_id` and is filtered by it in the service layer.

@@ -38,7 +38,7 @@ export function ApiForm({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded border border-zinc-200 p-4 sm:grid-cols-2 dark:border-zinc-800">
+    <form onSubmit={submit} className="grid gap-3 card p-4 sm:grid-cols-2">
       <h2 className="font-medium sm:col-span-2">Register an API</h2>
       <Field label="Name">
         <input name="name" required maxLength={120} className={inputClass} placeholder="crAPI" />

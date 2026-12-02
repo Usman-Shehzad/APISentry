@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
+/* APISentry theme. Colors are tokens: change them here and the whole app follows. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f6fb;
+  --foreground: #12162b;
+  --surface: #ffffff;
+  --accent: #6366f1;
+  --accent-2: #8b5cf6;
+  --ring: rgb(99 102 241 / 0.35);
+  --glow-a: rgb(99 102 241 / 0.14);
+  --glow-b: rgb(34 211 238 / 0.10);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0d1a;
+    --foreground: #e8eaf6;
+    --surface: #121629;
+    --ring: rgb(129 140 248 / 0.45);
+    --glow-a: rgb(99 102 241 / 0.20);
+    --glow-b: rgb(34 211 238 / 0.08);
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Re-tint the neutral scale toward blue-slate so every existing zinc-* utility picks up the theme. */
+@theme {
+  --color-zinc-50: #f6f7fc;
+  --color-zinc-100: #eceef8;
+  --color-zinc-200: #dde1f0;
+  --color-zinc-300: #c3c9e0;
+  --color-zinc-400: #9199b8;
+  --color-zinc-500: #656d8f;
+  --color-zinc-600: #4c5473;
+  --color-zinc-700: #373e5c;
+  --color-zinc-800: #232845;
+  --color-zinc-900: #161a31;
+  --color-zinc-950: #0c0f20;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60rem 30rem at 10% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(50rem 28rem at 100% 0%, var(--glow-b), transparent 70%);
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--ring);
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-zinc-200 bg-surface shadow-sm shadow-indigo-950/5 dark:border-zinc-800;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg bg-linear-to-r from-accent to-accent-2 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm shadow-indigo-500/30 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:hover:brightness-100;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-zinc-300 bg-surface px-3 py-1.5 text-sm transition placeholder:text-zinc-400 dark:border-zinc-700;
+  }
+}
+
+/* Keyboard + mouse focus, consistent everywhere. */
+:is(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+  outline: none;
+}
+
+/* Tables: subtle header, row hover. */
+table thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+table tbody tr {
+  transition: background-color 0.15s;
+}
+table tbody tr:hover {
+  background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

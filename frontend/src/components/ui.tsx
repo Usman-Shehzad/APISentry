@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 
-export const inputClass =
-  "w-full rounded border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
+export const inputClass = "input";
 
-export const buttonClass =
-  "rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50";
+export const buttonClass = "btn";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -35,5 +33,5 @@ const tones = {
 };
 
 export function Badge({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }

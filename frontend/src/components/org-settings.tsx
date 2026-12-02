@@ -171,7 +171,7 @@ export function OrgSettings() {
             <button className={buttonClass}>Create invitation</button>
           </form>
           {created && (
-            <div className="rounded border border-zinc-300 p-3 text-sm dark:border-zinc-700">
+            <div className="card p-3 text-sm">
               <p className="mb-1">
                 Share this link with <strong>{created.email}</strong>. It is shown only once, works only for that
                 address, and expires {new Date(created.expires_at).toLocaleDateString()}.

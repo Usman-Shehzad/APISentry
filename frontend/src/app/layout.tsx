@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "API Sentinel",
+  title: "APISentry",
   description: "API security assessment and continuous testing",
 };
 
