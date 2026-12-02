@@ -63,7 +63,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   let i = 0;
   return (
     <form onSubmit={submit} className="flex w-full flex-col gap-5">
-      <div className="animate-fade-up" style={stagger(i++)}>
+      <div className="animate-fade-up text-center" style={stagger(i++)}>
         <h1 className="text-2xl font-semibold tracking-tight">{isLogin ? "Welcome back" : "Create your account"}</h1>
         <p className="mt-1 text-sm text-indigo-200/60">
           {isLogin ? "Sign in to continue to your workspace." : "Start assessing your APIs in minutes."}

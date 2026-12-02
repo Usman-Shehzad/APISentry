@@ -8,9 +8,9 @@ import { useEffect, useRef, useState } from "react";
  * while and are replaced by new random ones, so the picture never repeats.
  */
 const PERIOD_MS = 30000; // one full clockwise turn (12 degrees per second)
-const LIFETIME_MS = 2000; // each discovery is gone 2 seconds after it is found
 const FADE_IN_MS = 300;
-const FADE_OUT_MS = 600;
+const HOLD_DEG = 14; // a target stays fully lit until the beam is this far past it
+const GONE_DEG = 50; // ...and has faded out completely once the beam is this far past it
 const MAX_TARGETS = 7; // on screen or waiting at once
 const SPAWN_MIN_MS = 700; // a new target is armed every 0.7 to 1.7 seconds
 const SPAWN_JITTER_MS = 1000;
@@ -18,6 +18,8 @@ const SPAWN_JITTER_MS = 1000;
 const smooth = (x: number) => x * x * (3 - 2 * x); // smoothstep ease in/out
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
 
+/** Degrees the beam has travelled clockwise beyond a target (0 right as it hits, grows afterwards). */
+const pastBeam = (beam: number, target: number) => (beam - target + 360) % 360;
 const NORMAL = [
   "GET /users/{id}",
   "POST /login",
@@ -92,7 +94,7 @@ export function Radar() {
           changed = true;
         }
       }
-      const alive = slots.current.filter((t) => t.foundAt === null || now - t.foundAt <= LIFETIME_MS);
+      const alive = slots.current.filter((t) => t.foundAt === null || pastBeam(angle, t.angle) <= GONE_DEG);
       if (alive.length !== slots.current.length) {
         slots.current.filter((t) => !alive.includes(t)).forEach((t) => els.current.delete(t.id));
         slots.current = alive;
@@ -108,7 +110,8 @@ export function Radar() {
         const el = els.current.get(t.id);
         if (!el) continue;
         const age = now - t.foundAt;
-        const fadeOut = smooth(Math.max(0, Math.min(1, (age - (LIFETIME_MS - FADE_OUT_MS)) / FADE_OUT_MS)));
+        // Visibility follows the beam: fully lit as it hits, fading as the beam moves away from the target.
+        const fadeOut = smooth(Math.max(0, Math.min(1, (pastBeam(angle, t.angle) - HOLD_DEG) / (GONE_DEG - HOLD_DEG))));
         const popIn = easeOut(Math.min(1, age / FADE_IN_MS));
         el.style.opacity = String(popIn * (1 - fadeOut));
         el.style.transform = `translate3d(-50%, -50%, 0) scale(${(0.5 + 0.5 * popIn) * (1 - 0.15 * fadeOut)})`;
