@@ -8,6 +8,8 @@ from app.modules.accounts.router import router as auth_router
 from app.modules.findings.router import router as findings_router
 from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
+from app.modules.invitations.router import org_router as org_invitations_router
+from app.modules.invitations.router import router as invitations_router
 from app.modules.openapi.router import router as openapi_router
 from app.modules.organizations.router import router as organizations_router
 
@@ -25,6 +27,8 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(organizations_router)  # authenticates per route; role-checked inside
+app.include_router(org_invitations_router)
+app.include_router(invitations_router)
 _protected = [Depends(get_current_user)]
 app.include_router(inventory_router, dependencies=_protected)
 app.include_router(openapi_router, dependencies=_protected)
