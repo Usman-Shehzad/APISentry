@@ -122,7 +122,7 @@ export function Radar() {
   }, []);
 
   return (
-    <div className="flex w-full max-w-[min(46rem,62vh)] flex-col">
+    <div className="flex w-full max-w-[min(100%,calc(100vh-4rem))] flex-col">
       <div aria-hidden className="relative aspect-square w-full">
         <div className="absolute inset-0 rounded-full bg-indigo-500/10 blur-3xl" />
         <div className="absolute inset-0 overflow-hidden rounded-full border border-white/15 bg-[radial-gradient(circle,rgb(99_102_241/0.14),transparent_70%)]">
