@@ -143,6 +143,25 @@ export interface Organization {
   role: Role;
 }
 
+export interface Invitation {
+  id: number;
+  email: string;
+  role: Role;
+  invited_by: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface InvitationCreated extends Invitation {
+  token: string;
+}
+
+export interface InvitationPreview {
+  organization_name: string;
+  role: Role;
+  email: string;
+}
+
 export interface Member {
   user_id: number;
   email: string;
@@ -262,6 +281,15 @@ export const api = {
     request<Member>(`/orgs/${orgId}/members/${userId}`, json("PATCH", { role })),
   removeMember: (orgId: number, userId: number) =>
     request<void>(`/orgs/${orgId}/members/${userId}`, { method: "DELETE" }),
+  listInvitations: (orgId: number) => request<Invitation[]>(`/orgs/${orgId}/invitations`),
+  invite: (orgId: number, email: string, role: Role) =>
+    request<InvitationCreated>(`/orgs/${orgId}/invitations`, json("POST", { email, role })),
+  revokeInvitation: (orgId: number, id: number) =>
+    request<void>(`/orgs/${orgId}/invitations/${id}`, { method: "DELETE" }),
+  previewInvitation: (token: string) =>
+    request<InvitationPreview>("/invitations/preview", json("POST", { token })),
+  acceptInvitation: (token: string) =>
+    request<Organization>("/invitations/accept", json("POST", { token })),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   changePassword: (current_password: string, new_password: string) =>
     request<void>("/auth/change-password", json("POST", { current_password, new_password })),

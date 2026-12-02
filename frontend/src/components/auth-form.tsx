@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
+import { safeNext } from "@/lib/redirect";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { login, register } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isLogin = mode === "login";
+  const next = safeNext(useSearchParams().get("next"));
+  const otherHref = `${isLogin ? "/register" : "/login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -56,7 +60,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </button>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         {isLogin ? "New here? " : "Already have an account? "}
-        <Link href={isLogin ? "/register" : "/login"} className="underline">
+        <Link href={otherHref} className="underline">
           {isLogin ? "Create an account" : "Sign in"}
         </Link>
       </p>

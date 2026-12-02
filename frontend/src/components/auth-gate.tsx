@@ -1,9 +1,10 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { useOrg } from "@/components/org-provider";
+import { safeNext } from "@/lib/redirect";
 
 const PUBLIC_PATHS = ["/login", "/register"];
 
@@ -13,12 +14,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const { ready, current } = useOrg();
   const pathname = usePathname();
   const router = useRouter();
+  const search = useSearchParams();
   const isPublic = PUBLIC_PATHS.includes(pathname);
 
   useEffect(() => {
-    if (status === "anonymous" && !isPublic) router.replace("/login");
-    if (status === "authenticated" && isPublic) router.replace("/");
-  }, [status, isPublic, router]);
+    if (status === "anonymous" && !isPublic) {
+      // Remember where the visitor was headed (e.g. an invitation link) and return after sign-in.
+      const here = pathname + (search.toString() ? `?${search}` : "");
+      router.replace(here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
+    }
+    if (status === "authenticated" && isPublic) router.replace(safeNext(search.get("next")) ?? "/");
+  }, [status, isPublic, router, pathname, search]);
 
   if (status === "loading" || (status === "authenticated" && !ready)) {
     return <p className="text-sm text-zinc-500">Loading…</p>;

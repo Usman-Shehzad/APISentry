@@ -16,7 +16,7 @@ API Sentinel is a SaaS platform: many customers (organizations) use one deployme
 - **Accounts:** email + password sign-up/login (hashed passwords, short-lived access JWT + refresh), logout, password change.
 - **Organizations (workspaces):** every user belongs to one or more organizations; every resource (API, endpoint, spec, finding, scan, test account) carries `organization_id` and is filtered by it in the service layer.
 - **Roles:** `owner`, `admin`, `analyst`, `viewer` (viewers read-only; only analysts and above can run scans or triage findings; only admins and owners manage members).
-- **Invitations:** invite teammates by email token.
+- **Invitations:** invite teammates by email token (✅ shared as a link for now; email delivery comes with the notifications work).
 - **Audit log:** who did what and when (API registered, authorization granted, scan launched, finding triaged).
 - **Plans & limits (later):** per-organization quotas (APIs, scans per month) enforced in one place; billing integration after MVP.
 - **Test-account secrets:** credentials for BOLA test users are stored encrypted per organization, never returned by the API.
@@ -28,7 +28,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 1. ✅ Inventory (APIs, endpoints, summary, migrations)
 2. ✅ OpenAPI import (file upload, URL with SSRF guard)
 3. ✅ Findings & evidence (models, redaction, API, UI)
-4. **▶ SaaS foundation:** ✅ 4.1 users + auth · ✅ 4.2 organizations, memberships, roles · ✅ 4.3 scope all data by organization (+ role gates, authorization attribution) · ✅ 4.4 login/signup UI + org switcher (built alongside 4.1–4.2) · ▶ 4.5 invitations · 4.6 audit log
+4. **▶ SaaS foundation:** ✅ 4.1 users + auth · ✅ 4.2 organizations, memberships, roles · ✅ 4.3 scope all data by organization (+ role gates, authorization attribution) · ✅ 4.4 login/signup UI + org switcher (built alongside 4.1–4.2) · ✅ 4.5 invitations · ▶ 4.6 audit log
 5. Spec analyzer (writes findings)
 6. Security lab (crAPI)
 7. Authentication testing · 8. JWT analyzer · 9. BOLA · 10. Scan orchestration · 11. Dashboard polish → MVP
