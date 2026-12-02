@@ -12,6 +12,7 @@ API security assessment and continuous testing framework. See [PLAN.md](PLAN.md)
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
+cp .env.example .env          # points at local PostgreSQL (see "Database" below)
 alembic upgrade head          # create / update the database schema
 uvicorn app.main:app --reload
 ```
@@ -35,4 +36,16 @@ alembic revision --autogenerate -m "describe change"   # after editing models
 alembic upgrade head
 ```
 
-The database defaults to SQLite (`backend/sentinel.db`); set `DATABASE_URL` in `backend/.env` to use PostgreSQL.
+## Database
+
+PostgreSQL is the default (`postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel`). Start one with
+Docker (`docker compose up -d db`) or natively:
+
+```bash
+sudo apt install postgresql                      # Debian/Ubuntu
+sudo -u postgres psql -c "CREATE USER sentinel WITH PASSWORD 'sentinel';"
+sudo -u postgres psql -c "CREATE DATABASE sentinel OWNER sentinel;"
+```
+
+Then run `alembic upgrade head`. Set `DATABASE_URL` in `backend/.env` to point elsewhere. The test suite
+always uses an in-memory SQLite database, so tests need no server.

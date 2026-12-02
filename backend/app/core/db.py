@@ -26,7 +26,7 @@ def enable_sqlite_foreign_keys(engine: Engine) -> None:
         cursor.close()
 
 
-engine = create_engine(settings.database_url, connect_args=_connect_args)
+engine = create_engine(settings.database_url, connect_args=_connect_args, pool_pre_ping=True)
 enable_sqlite_foreign_keys(engine)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 

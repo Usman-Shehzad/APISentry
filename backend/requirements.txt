@@ -9,3 +9,4 @@ pyyaml
 python-multipart
 argon2-cffi
 email-validator
+psycopg[binary]
