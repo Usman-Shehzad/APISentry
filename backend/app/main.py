@@ -1,8 +1,11 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.modules import models  # noqa: F401  registers models on Base.metadata
+from app.modules.accounts.bootstrap import run_on_startup
 from app.modules.accounts.deps import get_current_user
 from app.modules.accounts.router import router as auth_router
 from app.modules.findings.router import router as findings_router
@@ -13,7 +16,14 @@ from app.modules.invitations.router import router as invitations_router
 from app.modules.openapi.router import router as openapi_router
 from app.modules.organizations.router import router as organizations_router
 
-app = FastAPI(title=settings.app_name, version=settings.version)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    run_on_startup()
+    yield
+
+
+app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

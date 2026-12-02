@@ -222,5 +222,5 @@ def test_dev_secret_rejected_outside_dev():
     from app.core.config import Settings
 
     with pytest.raises(ValidationError):
-        Settings(environment="prod")
-    assert Settings(environment="prod", secret_key="x" * 40).cookie_secure is True
+        Settings(_env_file=None, environment="prod")
+    assert Settings(_env_file=None, environment="prod", secret_key="x" * 40).cookie_secure is True

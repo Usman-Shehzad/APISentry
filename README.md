@@ -47,5 +47,6 @@ sudo -u postgres psql -c "CREATE USER sentinel WITH PASSWORD 'sentinel';"
 sudo -u postgres psql -c "CREATE DATABASE sentinel OWNER sentinel;"
 ```
 
-Then run `alembic upgrade head`. Set `DATABASE_URL` in `backend/.env` to point elsewhere. The test suite
+Then run `alembic upgrade head`. On startup the backend creates a default platform administrator from `backend/.env`
+(`SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD`, default `admin@example.com` / `Admin@12345678` in dev). Change them before deploying: outside dev the default password is rejected. Existing accounts are never overwritten. Set `DATABASE_URL` in `backend/.env` to point elsewhere. The test suite
 always uses an in-memory SQLite database, so tests need no server.

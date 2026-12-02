@@ -42,6 +42,7 @@ class UserRead(BaseModel):
     id: int
     email: str
     full_name: str | None
+    is_superadmin: bool = False
     created_at: datetime
 
 
