@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { EndpointForm } from "@/components/endpoint-form";
+import { SpecImport } from "@/components/spec-import";
 import { Badge, ErrorText } from "@/components/ui";
 
 export function ApiDetail({ id }: { id: number }) {
@@ -52,6 +53,8 @@ export function ApiDetail({ id }: { id: number }) {
         </button>
       </div>
       <ErrorText message={actionError} />
+
+      <SpecImport apiId={id} onImported={endpoints.reload} />
 
       <section className="flex flex-col gap-4">
         <h2 className="font-medium">Endpoints</h2>

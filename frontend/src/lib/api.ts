@@ -50,6 +50,25 @@ export interface InventorySummary {
   endpoints_by_method: Record<string, number>;
 }
 
+export interface SpecInfo {
+  api_id: number;
+  title: string;
+  version: string;
+  spec_version: string;
+  source: string;
+  imported_at: string;
+}
+
+export interface ImportResult {
+  spec: SpecInfo;
+  servers: string[];
+  security_schemes: Record<string, string>;
+  created: number;
+  updated: number;
+  marked_undocumented: number;
+  skipped: string[];
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -70,9 +89,11 @@ function describe(detail: unknown): string {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // For FormData the browser must set the multipart Content-Type (with boundary) itself.
+  const isForm = init?.body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { ...(isForm ? {} : { "Content-Type": "application/json" }), ...init?.headers },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
@@ -95,6 +116,20 @@ export const api = {
   updateApi: (id: number, data: Partial<ApiInput>) =>
     request<Api>(`/apis/${id}`, json("PATCH", data)),
   deleteApi: (id: number) => request<void>(`/apis/${id}`, { method: "DELETE" }),
+  /** Returns null when no specification has been imported yet. */
+  getSpec: async (apiId: number): Promise<SpecInfo | null> => {
+    try {
+      return await request<SpecInfo>(`/apis/${apiId}/spec`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  uploadSpec: (apiId: number, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<ImportResult>(`/apis/${apiId}/spec/upload`, { method: "POST", body });
+  },
   listEndpoints: (apiId: number) => request<Endpoint[]>(`/apis/${apiId}/endpoints`),
   addEndpoint: (apiId: number, data: EndpointInput) =>
     request<Endpoint>(`/apis/${apiId}/endpoints`, json("POST", data)),
