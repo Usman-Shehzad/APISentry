@@ -1,10 +1,11 @@
 import { FindingList } from "@/components/finding-list";
+import { PageHeader } from "@/components/ui";
 
 export default function FindingsPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Findings</h1>
+    <>
+      <PageHeader title="Findings" description="Suspected issues with the evidence behind them." />
       <FindingList />
-    </div>
+    </>
   );
 }

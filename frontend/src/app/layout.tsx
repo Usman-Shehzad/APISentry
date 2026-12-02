@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthGate } from "@/components/auth-gate";
 import { AuthProvider } from "@/components/auth-provider";
-import { Nav } from "@/components/nav";
+import { AppShell } from "@/components/app-shell";
 import { OrgProvider } from "@/components/org-provider";
 
 const geistSans = Geist({
@@ -21,6 +21,13 @@ const geistMono = Geist_Mono({
 // children, so no page segment is part of the static shell. Opt the app out of instant-navigation validation.
 export const instant = false;
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f6fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0d1a" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: "APISentry",
   description: "API security assessment and continuous testing",
@@ -35,12 +42,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <AuthProvider>
           <OrgProvider>
-            <Nav />
-            <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
+            <AppShell>
               <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
                 <AuthGate>{children}</AuthGate>
               </Suspense>
-            </main>
+            </AppShell>
           </OrgProvider>
         </AuthProvider>
       </body>

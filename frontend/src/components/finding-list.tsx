@@ -52,7 +52,7 @@ export function FindingList() {
       ) : !data?.items.length ? (
         <p className="text-sm text-zinc-500">No findings.</p>
       ) : (
-        <table className="w-full text-left text-sm">
+        <div className="card overflow-x-auto"><table className="w-full text-left text-sm">
           <thead className="text-zinc-500">
             <tr>
               <th className="py-2">Severity</th>
@@ -79,7 +79,7 @@ export function FindingList() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );

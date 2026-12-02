@@ -107,3 +107,60 @@ table tbody tr:hover {
     transition: none !important;
   }
 }
+
+/* ---- Animations (used by the sign-in page; all disabled under prefers-reduced-motion) ---- */
+@theme {
+  --animate-aurora: aurora 20s ease-in-out infinite alternate;
+  --animate-float: float 10s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-ring: ring 2.8s ease-out infinite;
+  --animate-shimmer: shimmer 2.6s ease-in-out infinite;
+
+  @keyframes aurora {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(6%, 8%, 0) scale(1.15); }
+    100% { transform: translate3d(-5%, 4%, 0) scale(0.95); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-16px); }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes ring {
+    0% { transform: scale(1); opacity: 0.55; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+  @keyframes shimmer {
+    0% { transform: translateX(-120%); }
+    60%, 100% { transform: translateX(120%); }
+  }
+}
+
+/* Sign-in page is always dark; remap the tokens inside it. */
+.auth-dark {
+  --foreground: #eef0ff;
+  --surface: rgb(255 255 255 / 0.06);
+  --ring: rgb(129 140 248 / 0.45);
+  color: var(--foreground);
+}
+.auth-dark .input {
+  border-color: rgb(255 255 255 / 0.14);
+  background-color: rgb(255 255 255 / 0.06);
+  color: #fff;
+}
+.auth-dark .input::placeholder {
+  color: rgb(199 210 254 / 0.4);
+}
+.auth-dark .input:focus {
+  border-color: #818cf8;
+  background-color: rgb(255 255 255 / 0.09);
+}
+.auth-dark label > span {
+  color: rgb(199 210 254 / 0.75);
+}
+.auth-dark ::selection {
+  background: rgb(129 140 248 / 0.5);
+}

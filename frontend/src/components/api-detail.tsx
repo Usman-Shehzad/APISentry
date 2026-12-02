@@ -80,7 +80,7 @@ export function ApiDetail({ id }: { id: number }) {
         {!endpoints.data?.length ? (
           <p className="text-sm text-zinc-500">No endpoints yet.</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <div className="card overflow-x-auto"><table className="w-full text-left text-sm">
             <thead className="text-zinc-500">
               <tr>
                 <th className="py-2">Method</th>
@@ -112,7 +112,7 @@ export function ApiDetail({ id }: { id: number }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
     </div>

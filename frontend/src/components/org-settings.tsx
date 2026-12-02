@@ -90,7 +90,7 @@ export function OrgSettings() {
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Members</h2>
         <ErrorText message={members.error} />
-        <table className="w-full text-left text-sm">
+        <div className="card overflow-x-auto"><table className="w-full text-left text-sm">
           <thead className="text-zinc-500">
             <tr>
               <th className="py-2">Member</th>
@@ -151,7 +151,7 @@ export function OrgSettings() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       {isAdmin && (
@@ -181,7 +181,7 @@ export function OrgSettings() {
           )}
           <ErrorText message={invitations.error} />
           {!!invitations.data?.length && (
-            <table className="w-full text-left text-sm">
+            <div className="card overflow-x-auto"><table className="w-full text-left text-sm">
               <thead className="text-zinc-500">
                 <tr>
                   <th className="py-2">Pending invitation</th>
@@ -209,7 +209,7 @@ export function OrgSettings() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </section>
       )}

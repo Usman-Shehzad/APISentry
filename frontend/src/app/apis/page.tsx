@@ -1,10 +1,11 @@
 import { ApiList } from "@/components/api-list";
+import { PageHeader } from "@/components/ui";
 
 export default function ApisPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">API Inventory</h1>
+    <>
+      <PageHeader title="API Inventory" description="Registered APIs and the endpoints discovered for each." />
       <ApiList />
-    </div>
+    </>
   );
 }
