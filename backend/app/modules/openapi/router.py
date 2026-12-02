@@ -4,6 +4,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 
 from app.core.db import DbSession
+from app.modules.analyzer import service as analyzer
 from app.modules.audit import service as audit
 from app.modules.audit.actions import Action
 from app.modules.inventory.deps import ApiDep, AuthorizedApiDep
@@ -30,7 +31,10 @@ router = APIRouter(prefix="/apis/{api_id}/spec", tags=["openapi"])
 
 def _audit_import(db, member, api, source: str, result: ImportResult) -> None:
     audit.record(db, member.organization_id, member.user_id, Action.SPEC_IMPORTED, target_type="api", target_id=api.id,
-                 target_label=api.name, details={"source": source, "created": result.created, "updated": result.updated})
+                 target_label=api.name, details={
+            "source": source, "created": result.created, "updated": result.updated,
+            "findings": result.analysis.findings if result.analysis else None,
+        })
 
 
 @router.post("/upload", response_model=ImportResult)
@@ -44,6 +48,7 @@ def import_spec_file(api: ApiDep, member: AnalystMember, db: DbSession, file: Up
     except SpecError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     result = service.import_spec(db, api, parsed, source="upload")
+    result.analysis = analyzer.analyze_after_import(db, api)
     _audit_import(db, member, api, "upload", result)
     return result
 
@@ -61,6 +66,7 @@ def import_spec_url(
     except SpecError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     result = service.import_spec(db, api, parsed, source="url")
+    result.analysis = analyzer.analyze_after_import(db, api)
     _audit_import(db, member, api, "url", result)
     return result
 

@@ -10,6 +10,7 @@ class Action:
     ENDPOINT_CREATED = "endpoint.created"
     ENDPOINT_DELETED = "endpoint.deleted"
     SPEC_IMPORTED = "spec.imported"
+    SPEC_ANALYZED = "spec.analyzed"
     FINDING_STATUS_CHANGED = "finding.status_changed"
     ORG_CREATED = "org.created"
     ORG_RENAMED = "org.renamed"

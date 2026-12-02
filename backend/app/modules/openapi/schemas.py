@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.analyzer.schemas import AnalysisSummary
+
 
 class SpecRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -16,6 +18,7 @@ class SpecRead(BaseModel):
 
 class ImportResult(BaseModel):
     spec: SpecRead
+    analysis: AnalysisSummary | None = None  # findings raised by the automatic analysis
     servers: list[str]
     security_schemes: dict[str, str]
     created: int
