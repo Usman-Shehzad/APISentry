@@ -1,3 +1,5 @@
+import { getAccessToken, notifySessionExpired, setAccessToken } from "@/lib/session";
+
 export type Environment = "dev" | "staging" | "prod" | "lab";
 export type AuthType = "none" | "bearer" | "api_key" | "basic";
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
@@ -146,13 +148,70 @@ function describe(detail: unknown): string {
   return "Request failed";
 }
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh"];
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string | null;
+  created_at: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: User;
+}
+
+let refreshing: Promise<TokenResponse | null> | null = null;
+
+/** Exchange the httpOnly refresh cookie for a new access token. Concurrent callers share one call. */
+export function refreshSession(): Promise<TokenResponse | null> {
+  refreshing ??= (async () => {
+    try {
+      const res = await fetch("/api/auth/refresh", { method: "POST" });
+      if (!res.ok) return null;
+      const tokens = (await res.json()) as TokenResponse;
+      setAccessToken(tokens.access_token);
+      return tokens;
+    } catch {
+      return null;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
   // For FormData the browser must set the multipart Content-Type (with boundary) itself.
   const isForm = init?.body instanceof FormData;
-  const res = await fetch(`/api${path}`, {
+  const token = getAccessToken();
+  return fetch(`/api${path}`, {
     ...init,
-    headers: { ...(isForm ? {} : { "Content-Type": "application/json" }), ...init?.headers },
+    headers: {
+      ...(isForm ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
   });
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res = await send(path, init);
+
+  // Access token expired: refresh once and retry the original request.
+  if (res.status === 401 && !NO_REFRESH_PATHS.includes(path)) {
+    if (await refreshSession()) {
+      res = await send(path, init);
+    }
+    if (res.status === 401) {
+      setAccessToken(null);
+      notifySessionExpired();
+    }
+  }
+
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new ApiError(res.status, describe(body?.detail));
@@ -166,6 +225,13 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const api = {
+  login: (email: string, password: string) =>
+    request<TokenResponse>("/auth/login", json("POST", { email, password })),
+  register: (email: string, password: string, full_name?: string) =>
+    request<TokenResponse>("/auth/register", json("POST", { email, password, full_name: full_name || null })),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<void>("/auth/change-password", json("POST", { current_password, new_password })),
   health: () => request<{ status: string; app: string; version: string }>("/health"),
   summary: () => request<InventorySummary>("/apis/summary"),
   listApis: () => request<Api[]>("/apis"),

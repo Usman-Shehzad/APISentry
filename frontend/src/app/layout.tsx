@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthGate } from "@/components/auth-gate";
+import { AuthProvider } from "@/components/auth-provider";
 import { Nav } from "@/components/nav";
 
 const geistSans = Geist({
@@ -25,8 +28,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Nav />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">{children}</main>
+        <AuthProvider>
+          <Nav />
+          <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
+            <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+              <AuthGate>{children}</AuthGate>
+            </Suspense>
+          </main>
+        </AuthProvider>
       </body>
     </html>
   );
