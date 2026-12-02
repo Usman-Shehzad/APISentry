@@ -8,12 +8,12 @@ import { useEffect, useRef, useState } from "react";
  * while and are replaced by new random ones, so the picture never repeats.
  */
 const PERIOD_MS = 30000; // one full clockwise turn (12 degrees per second)
-const LIFETIME_MS = 13000; // each discovery hides itself after about 13 seconds
-const FADE_IN_MS = 900;
-const FADE_OUT_MS = 3000;
+const LIFETIME_MS = 2000; // each discovery is gone 2 seconds after it is found
+const FADE_IN_MS = 300;
+const FADE_OUT_MS = 600;
 const MAX_TARGETS = 7; // on screen or waiting at once
-const SPAWN_MIN_MS = 1200; // a new target is armed every 1.2 to 3 seconds
-const SPAWN_JITTER_MS = 1800;
+const SPAWN_MIN_MS = 700; // a new target is armed every 0.7 to 1.7 seconds
+const SPAWN_JITTER_MS = 1000;
 
 const smooth = (x: number) => x * x * (3 - 2 * x); // smoothstep ease in/out
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
@@ -80,7 +80,7 @@ export function Radar() {
 
       // Arm one new target at a time, a little ahead of the beam, so discoveries arrive gradually.
       if (now >= nextSpawn && slots.current.length < MAX_TARGETS) {
-        slots.current.push(makeTarget(nextId++, (angle + 12 + Math.random() * 70) % 360));
+        slots.current.push(makeTarget(nextId++, (angle + 10 + Math.random() * 50) % 360));
         nextSpawn = now + SPAWN_MIN_MS + Math.random() * SPAWN_JITTER_MS;
       }
 
@@ -114,7 +114,7 @@ export function Radar() {
         el.style.transform = `translate3d(-50%, -50%, 0) scale(${(0.5 + 0.5 * popIn) * (1 - 0.15 * fadeOut)})`;
         const ring = el.firstElementChild as HTMLElement | null;
         if (ring) {
-          const p = easeOut((age % 3200) / 3200);
+          const p = easeOut((age % 1600) / 1600);
           ring.style.transform = `scale(${0.6 + p * 2.2})`;
           ring.style.opacity = String(0.6 * (1 - p) * (1 - fadeOut));
         }
@@ -127,7 +127,7 @@ export function Radar() {
   }, []);
 
   return (
-    <div className="flex w-full max-w-[min(100%,calc(100vh-4rem))] flex-col">
+    <div className="flex w-full max-w-[min(80%,calc(100vh-11rem))] flex-col">
       <div aria-hidden className="relative aspect-square w-full">
         <div className="absolute inset-0 rounded-full bg-indigo-500/10 blur-3xl" />
         <div className="absolute inset-0 overflow-hidden rounded-full border border-white/15 bg-[radial-gradient(circle,rgb(99_102_241/0.14),transparent_70%)]">
