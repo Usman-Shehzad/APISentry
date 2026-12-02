@@ -8,6 +8,7 @@ from app.modules import models  # noqa: F401  registers models on Base.metadata
 from app.modules.accounts.bootstrap import run_on_startup
 from app.modules.accounts.deps import get_current_user
 from app.modules.accounts.router import router as auth_router
+from app.modules.audit.router import router as audit_router
 from app.modules.findings.router import router as findings_router
 from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
@@ -39,6 +40,7 @@ app.include_router(auth_router)
 app.include_router(organizations_router)  # authenticates per route; role-checked inside
 app.include_router(org_invitations_router)
 app.include_router(invitations_router)
+app.include_router(audit_router)
 _protected = [Depends(get_current_user)]
 app.include_router(inventory_router, dependencies=_protected)
 app.include_router(openapi_router, dependencies=_protected)

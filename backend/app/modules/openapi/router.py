@@ -4,6 +4,8 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 
 from app.core.db import DbSession
+from app.modules.audit import service as audit
+from app.modules.audit.actions import Action
 from app.modules.inventory.deps import ApiDep, AuthorizedApiDep
 from app.modules.openapi import service
 from app.modules.openapi.fetch import (
@@ -26,8 +28,13 @@ _FETCH_STATUS = {
 router = APIRouter(prefix="/apis/{api_id}/spec", tags=["openapi"])
 
 
+def _audit_import(db, member, api, source: str, result: ImportResult) -> None:
+    audit.record(db, member.organization_id, member.user_id, Action.SPEC_IMPORTED, target_type="api", target_id=api.id,
+                 target_label=api.name, details={"source": source, "created": result.created, "updated": result.updated})
+
+
 @router.post("/upload", response_model=ImportResult)
-def import_spec_file(api: ApiDep, _: AnalystMember, db: DbSession, file: UploadFile):
+def import_spec_file(api: ApiDep, member: AnalystMember, db: DbSession, file: UploadFile):
     # Sync route: parsing + DB work run in the threadpool, not on the event loop.
     raw = file.file.read(MAX_SPEC_BYTES + 1)
     if len(raw) > MAX_SPEC_BYTES:
@@ -36,12 +43,14 @@ def import_spec_file(api: ApiDep, _: AnalystMember, db: DbSession, file: UploadF
         parsed = parse_spec(raw)
     except SpecError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
-    return service.import_spec(db, api, parsed, source="upload")
+    result = service.import_spec(db, api, parsed, source="upload")
+    _audit_import(db, member, api, "upload", result)
+    return result
 
 
 @router.post("/url", response_model=ImportResult)
 def import_spec_url(
-    data: UrlImportRequest, api: AuthorizedApiDep, _: AnalystMember, db: DbSession, client: HttpClient
+    data: UrlImportRequest, api: AuthorizedApiDep, member: AnalystMember, db: DbSession, client: HttpClient
 ):
     """Fetch the spec from the API itself. Requires authorization and a same-origin URL."""
     try:
@@ -51,7 +60,9 @@ def import_spec_url(
         raise HTTPException(_FETCH_STATUS[exc.kind], str(exc)) from exc
     except SpecError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
-    return service.import_spec(db, api, parsed, source="url")
+    result = service.import_spec(db, api, parsed, source="url")
+    _audit_import(db, member, api, "url", result)
+    return result
 
 
 @router.get("", response_model=SpecRead)

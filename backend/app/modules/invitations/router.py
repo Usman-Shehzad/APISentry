@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.core.db import DbSession
 from app.modules.accounts.deps import CurrentUser
+from app.modules.audit import service as audit
+from app.modules.audit.actions import Action
 from app.modules.invitations import service
 from app.modules.invitations.schemas import (
     InvitationCreate,
@@ -43,17 +45,21 @@ def create_invitation(data: InvitationCreate, membership: AdminMembership, db: D
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only owners can invite owners") from None
     except service.AlreadyMemberError:
         raise HTTPException(status.HTTP_409_CONFLICT, "That person is already a member") from None
+    audit.record(db, membership.organization_id, membership.user_id, Action.INVITATION_CREATED, target_type="invitation",
+                 target_id=inv.id, target_label=inv.email, details={"role": inv.role})
     return InvitationCreated(**service.to_read(db, inv).model_dump(), token=token)
 
 
 @org_router.delete("/{invitation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_invitation(invitation_id: int, membership: AdminMembership, db: DbSession):
     try:
-        service.revoke(db, membership, invitation_id)
+        inv = service.revoke(db, membership, invitation_id)
     except service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Invitation not found") from None
     except service.ForbiddenError:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only owners can revoke owner invitations") from None
+    audit.record(db, membership.organization_id, membership.user_id, Action.INVITATION_REVOKED, target_type="invitation",
+                 target_id=inv.id, target_label=inv.email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -78,4 +84,6 @@ def accept_invitation(data: TokenBody, user: CurrentUser, db: DbSession):
     except service.WrongAccountError:
         raise _WRONG_ACCOUNT from None
     role = Role(orgs.get_membership(db, org.id, user.id).role)
+    audit.record(db, org.id, user.id, Action.INVITATION_ACCEPTED, target_type="user", target_id=user.id,
+                 target_label=user.email, details={"role": role.value})
     return OrgRead(id=org.id, name=org.name, slug=org.slug, created_at=org.created_at, role=role)

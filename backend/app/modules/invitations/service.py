@@ -101,7 +101,7 @@ def list_pending(db: Session, org_id: int) -> list[InvitationRead]:
     return [to_read(db, i) for i in rows]
 
 
-def revoke(db: Session, actor: Membership, invitation_id: int) -> None:
+def revoke(db: Session, actor: Membership, invitation_id: int) -> Invitation:
     inv = db.scalar(
         select(Invitation).where(
             Invitation.id == invitation_id,
@@ -115,6 +115,7 @@ def revoke(db: Session, actor: Membership, invitation_id: int) -> None:
         raise ForbiddenError
     inv.revoked_at = _now()
     db.commit()
+    return inv
 
 
 def _lookup(db: Session, token: str) -> Invitation:

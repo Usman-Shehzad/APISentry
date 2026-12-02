@@ -1,6 +1,7 @@
 """Import every module's models here so they register on Base.metadata."""
 
 from app.modules.accounts import models as accounts_models
+from app.modules.audit import models as audit_models
 from app.modules.findings import models as findings_models
 from app.modules.inventory import models as inventory_models
 from app.modules.invitations import models as invitations_models
@@ -9,6 +10,7 @@ from app.modules.organizations import models as organizations_models
 
 __all__ = [
     "accounts_models",
+    "audit_models",
     "findings_models",
     "inventory_models",
     "invitations_models",

@@ -3,6 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.core.db import DbSession
+from app.modules.audit import service as audit
+from app.modules.audit.actions import Action
 from app.modules.findings import service
 from app.modules.findings.schemas import (
     FindingDetail,
@@ -60,4 +62,9 @@ def update_finding_status(finding_id: int, data: FindingStatusUpdate, member: An
     finding = service.get_finding(db, member.organization_id, finding_id)
     if finding is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
-    return service.set_status(db, finding, data.status)
+    before = finding.status
+    updated = service.set_status(db, finding, data.status)
+    if before != updated.status:
+        audit.record(db, member.organization_id, member.user_id, Action.FINDING_STATUS_CHANGED, target_type="finding",
+                     target_id=updated.id, target_label=updated.title, details={"from": before, "to": updated.status})
+    return updated

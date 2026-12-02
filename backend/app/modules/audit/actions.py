@@ -1,0 +1,24 @@
+"""Audit action names: "<category>.<verb>". The category drives the filter in the UI."""
+
+
+class Action:
+    API_CREATED = "api.created"
+    API_UPDATED = "api.updated"
+    API_DELETED = "api.deleted"
+    API_AUTHORIZATION_GRANTED = "api.authorization_granted"
+    API_AUTHORIZATION_REVOKED = "api.authorization_revoked"
+    ENDPOINT_CREATED = "endpoint.created"
+    ENDPOINT_DELETED = "endpoint.deleted"
+    SPEC_IMPORTED = "spec.imported"
+    FINDING_STATUS_CHANGED = "finding.status_changed"
+    ORG_CREATED = "org.created"
+    ORG_RENAMED = "org.renamed"
+    MEMBER_ROLE_CHANGED = "member.role_changed"
+    MEMBER_REMOVED = "member.removed"
+    MEMBER_LEFT = "member.left"
+    INVITATION_CREATED = "invitation.created"
+    INVITATION_REVOKED = "invitation.revoked"
+    INVITATION_ACCEPTED = "invitation.accepted"
+
+
+CATEGORIES = ["api", "endpoint", "spec", "finding", "org", "member", "invitation"]
