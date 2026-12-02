@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { AuthLayout } from "@/components/auth-layout";
+import { Logo } from "@/components/logo";
 import { useOrg } from "@/components/org-provider";
 import {
   BugIcon,
@@ -15,22 +16,8 @@ import {
   LogoutIcon,
   MenuIcon,
   ServerIcon,
-  ShieldIcon,
   UsersIcon,
 } from "@/components/icons";
-
-function Logo({ className = "" }: { className?: string }) {
-  return (
-    <Link href="/" className={`group flex items-center gap-2.5 text-lg font-semibold tracking-tight ${className}`}>
-      <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-accent to-accent-2 text-white shadow-lg shadow-indigo-500/30 transition group-hover:scale-105">
-        <ShieldIcon className="size-5" />
-      </span>
-      <span>
-        API<span className="bg-linear-to-r from-accent to-accent-2 bg-clip-text text-transparent">Sentry</span>
-      </span>
-    </Link>
-  );
-}
 
 const NAV = [
   { href: "/", label: "Overview", icon: HomeIcon, exact: true },
