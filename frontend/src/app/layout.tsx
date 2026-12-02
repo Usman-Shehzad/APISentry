@@ -5,6 +5,7 @@ import "./globals.css";
 import { AuthGate } from "@/components/auth-gate";
 import { AuthProvider } from "@/components/auth-provider";
 import { Nav } from "@/components/nav";
+import { OrgProvider } from "@/components/org-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,12 +30,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <AuthProvider>
-          <Nav />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
-            <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-              <AuthGate>{children}</AuthGate>
-            </Suspense>
-          </main>
+          <OrgProvider>
+            <Nav />
+            <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
+              <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+                <AuthGate>{children}</AuthGate>
+              </Suspense>
+            </main>
+          </OrgProvider>
         </AuthProvider>
       </body>
     </html>

@@ -1,4 +1,4 @@
-import { getAccessToken, notifySessionExpired, setAccessToken } from "@/lib/session";
+import { getAccessToken, getCurrentOrgId, notifySessionExpired, setAccessToken } from "@/lib/session";
 
 export type Environment = "dev" | "staging" | "prod" | "lab";
 export type AuthType = "none" | "bearer" | "api_key" | "basic";
@@ -129,6 +129,26 @@ export interface FindingFilters {
   status?: FindingStatus | "";
 }
 
+export type Role = "viewer" | "analyst" | "admin" | "owner";
+export const ROLES: Role[] = ["viewer", "analyst", "admin", "owner"];
+export const roleAtLeast = (role: Role, minimum: Role) => ROLES.indexOf(role) >= ROLES.indexOf(minimum);
+
+export interface Organization {
+  id: number;
+  name: string;
+  slug: string;
+  created_at: string;
+  role: Role;
+}
+
+export interface Member {
+  user_id: number;
+  email: string;
+  full_name: string | null;
+  role: Role;
+  joined_at: string;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -188,11 +208,13 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   // For FormData the browser must set the multipart Content-Type (with boundary) itself.
   const isForm = init?.body instanceof FormData;
   const token = getAccessToken();
+  const orgId = getCurrentOrgId();
   return fetch(`/api${path}`, {
     ...init,
     headers: {
       ...(isForm ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(orgId ? { "X-Organization-Id": String(orgId) } : {}),
       ...init?.headers,
     },
   });
@@ -229,6 +251,15 @@ export const api = {
     request<TokenResponse>("/auth/login", json("POST", { email, password })),
   register: (email: string, password: string, full_name?: string) =>
     request<TokenResponse>("/auth/register", json("POST", { email, password, full_name: full_name || null })),
+  listOrgs: () => request<Organization[]>("/orgs"),
+  createOrg: (name: string) => request<Organization>("/orgs", json("POST", { name })),
+  renameOrg: (id: number, name: string) => request<Organization>(`/orgs/${id}`, json("PATCH", { name })),
+  deleteOrg: (id: number) => request<void>(`/orgs/${id}`, { method: "DELETE" }),
+  listMembers: (orgId: number) => request<Member[]>(`/orgs/${orgId}/members`),
+  setMemberRole: (orgId: number, userId: number, role: Role) =>
+    request<Member>(`/orgs/${orgId}/members/${userId}`, json("PATCH", { role })),
+  removeMember: (orgId: number, userId: number) =>
+    request<void>(`/orgs/${orgId}/members/${userId}`, { method: "DELETE" }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   changePassword: (current_password: string, new_password: string) =>
     request<void>("/auth/change-password", json("POST", { current_password, new_password })),
