@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.types import UTCDateTime
 
 
 def _now() -> datetime:
@@ -24,4 +25,4 @@ class ApiSpec(Base):
     spec_version: Mapped[str] = mapped_column(String(20))
     source: Mapped[str] = mapped_column(String(20))  # "upload" | "url"
     content: Mapped[str] = mapped_column(Text)  # normalized JSON of the document
-    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    imported_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

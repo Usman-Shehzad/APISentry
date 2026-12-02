@@ -3,7 +3,6 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
-    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -13,6 +12,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.core.types import UTCDateTime
 
 
 def _now() -> datetime:
@@ -44,10 +44,10 @@ class Finding(Base):
     owasp_category: Mapped[str | None] = mapped_column(String(20), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="open", index=True)
 
-    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_now, onupdate=_now
+        UTCDateTime, default=_now, onupdate=_now
     )
 
     evidence: Mapped[list["Evidence"]] = relationship(
@@ -77,6 +77,6 @@ class Evidence(Base):
     response_headers: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     response_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    captured_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
 
     finding: Mapped[Finding] = relationship(back_populates="evidence")

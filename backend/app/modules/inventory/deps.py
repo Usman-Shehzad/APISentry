@@ -1,13 +1,10 @@
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
-from sqlalchemy.orm import Session
 
-from app.core.db import get_db
+from app.core.db import DbSession
 from app.modules.inventory import service
 from app.modules.inventory.models import Api
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def get_api_or_404(api_id: int, db: DbSession) -> Api:

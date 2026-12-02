@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 
+from app.core.db import DbSession
 from app.modules.findings import service
 from app.modules.findings.schemas import (
     FindingDetail,
@@ -11,7 +12,6 @@ from app.modules.findings.schemas import (
     FindingStatusUpdate,
     Severity,
 )
-from app.modules.inventory.deps import DbSession
 
 router = APIRouter(prefix="/findings", tags=["findings"])
 

@@ -33,3 +33,10 @@ def test_downgrade_to_base_removes_tables():
         command.upgrade(cfg, "head")
         command.downgrade(cfg, "base")
         assert set(inspect(conn).get_table_names()) <= {"alembic_version"}
+
+
+def test_migrations_do_not_depend_on_app_code():
+    from pathlib import Path
+
+    for f in Path("migrations/versions").glob("*.py"):
+        assert "app." not in f.read_text(), f"{f.name} references application code"

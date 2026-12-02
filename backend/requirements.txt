@@ -7,3 +7,5 @@ httpx
 pyjwt
 pyyaml
 python-multipart
+argon2-cffi
+email-validator

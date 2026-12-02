@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.core.types import UTCDateTime
 
 
 def _now() -> datetime:
@@ -20,9 +21,9 @@ class Api(Base):
     auth_type: Mapped[str] = mapped_column(String(20), default="none")
     authorized: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_now, onupdate=_now
+        UTCDateTime, default=_now, onupdate=_now
     )
     endpoints: Mapped[list["Endpoint"]] = relationship(
         back_populates="api", cascade="all, delete-orphan", passive_deletes=True
@@ -40,5 +41,5 @@ class Endpoint(Base):
     auth_required: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     source: Mapped[str] = mapped_column(String(20), default="manual")
     spec_status: Mapped[str] = mapped_column(String(20), default="undocumented")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     api: Mapped[Api] = relationship(back_populates="endpoints")

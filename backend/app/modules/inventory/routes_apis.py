@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, Response, status
 
+from app.core.db import DbSession
 from app.modules.inventory import service as inventory
-from app.modules.inventory.deps import ApiDep, DbSession
+from app.modules.inventory.deps import ApiDep
 from app.modules.inventory.schemas import (
     ApiCreate,
     ApiRead,

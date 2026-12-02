@@ -1,8 +1,10 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.modules import models  # noqa: F401  registers models on Base.metadata
+from app.modules.accounts.deps import get_current_user
+from app.modules.accounts.router import router as auth_router
 from app.modules.findings.router import router as findings_router
 from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
@@ -13,11 +15,15 @@ app = FastAPI(title=settings.app_name, version=settings.version)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Public: health and the auth endpoints themselves. Everything else requires a signed-in user.
 app.include_router(health_router)
-app.include_router(inventory_router)
-app.include_router(openapi_router)
-app.include_router(findings_router)
+app.include_router(auth_router)
+_protected = [Depends(get_current_user)]
+app.include_router(inventory_router, dependencies=_protected)
+app.include_router(openapi_router, dependencies=_protected)
+app.include_router(findings_router, dependencies=_protected)

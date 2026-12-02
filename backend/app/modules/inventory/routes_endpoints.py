@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, Response, status
 
+from app.core.db import DbSession
 from app.modules.inventory import service
-from app.modules.inventory.deps import ApiDep, DbSession
+from app.modules.inventory.deps import ApiDep
 from app.modules.inventory.schemas import EndpointCreate, EndpointRead
 
 router = APIRouter(prefix="/apis/{api_id}/endpoints", tags=["endpoints"])

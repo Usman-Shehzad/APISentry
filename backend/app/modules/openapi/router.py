@@ -3,7 +3,8 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 
-from app.modules.inventory.deps import ApiDep, AuthorizedApiDep, DbSession
+from app.core.db import DbSession
+from app.modules.inventory.deps import ApiDep, AuthorizedApiDep
 from app.modules.openapi import service
 from app.modules.openapi.fetch import (
     MAX_SPEC_BYTES,
