@@ -4,7 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app.core.config import settings
-from app.core.db import Base, enable_sqlite_foreign_keys
+from app.core.db import Base
 from app.modules import models  # noqa: F401  registers every module's models on Base.metadata
 
 config = context.config
@@ -43,8 +43,10 @@ def run_migrations_online() -> None:
             context.run_migrations()
         return
 
+    # Foreign keys are deliberately NOT enabled here. SQLite rebuilds a table to alter it
+    # (batch mode); with enforcement on, dropping the old parent table would cascade-delete its
+    # children (endpoints, findings, specs). The app enables enforcement at runtime instead.
     engine = create_engine(_url(), poolclass=pool.NullPool)
-    enable_sqlite_foreign_keys(engine)
     with engine.connect() as conn:
         _configure(connection=conn)
         with context.begin_transaction():

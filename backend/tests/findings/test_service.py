@@ -13,8 +13,8 @@ from app.modules.inventory.models import Api
 
 
 @pytest.fixture()
-def api(db_session):
-    a = Api(name="A", base_url="http://a.io")
+def api(db_session, org):
+    a = Api(organization_id=org.id, name="A", base_url="http://a.io")
     db_session.add(a)
     db_session.commit()
     return a

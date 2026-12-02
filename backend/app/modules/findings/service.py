@@ -55,7 +55,12 @@ def record_finding(db: Session, api: Api, draft: FindingDraft) -> tuple[Finding,
     )
     created = finding is None
     if finding is None:
-        finding = Finding(api_id=api.id, fingerprint=fingerprint, status=FindingStatus.open.value)
+        finding = Finding(
+            organization_id=api.organization_id,
+            api_id=api.id,
+            fingerprint=fingerprint,
+            status=FindingStatus.open.value,
+        )
         db.add(finding)
     elif finding.status == FindingStatus.fixed:
         finding.status = FindingStatus.open.value
@@ -82,6 +87,7 @@ def record_finding(db: Session, api: Api, draft: FindingDraft) -> tuple[Finding,
 
 def list_findings(
     db: Session,
+    org_id: int,
     *,
     api_id: int | None = None,
     severity: Severity | None = None,
@@ -90,7 +96,7 @@ def list_findings(
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[Finding], int]:
-    conditions = []
+    conditions = [Finding.organization_id == org_id]
     if api_id is not None:
         conditions.append(Finding.api_id == api_id)
     if severity is not None:
@@ -111,9 +117,12 @@ def list_findings(
     return list(items), total
 
 
-def get_finding(db: Session, finding_id: int) -> Finding | None:
+def get_finding(db: Session, org_id: int, finding_id: int) -> Finding | None:
+    """Only returns the finding if it belongs to `org_id`: this is the tenant boundary."""
     return db.scalar(
-        select(Finding).where(Finding.id == finding_id).options(selectinload(Finding.evidence))
+        select(Finding)
+        .where(Finding.id == finding_id, Finding.organization_id == org_id)
+        .options(selectinload(Finding.evidence))
     )
 
 
@@ -124,14 +133,19 @@ def set_status(db: Session, finding: Finding, status: FindingStatus) -> Finding:
     return finding
 
 
-def get_summary(db: Session) -> FindingsSummary:
+def get_summary(db: Session, org_id: int) -> FindingsSummary:
     """Unresolved = open or confirmed (not false_positive / fixed)."""
     rows = db.execute(
         select(Finding.severity, func.count())
-        .where(Finding.status.in_([FindingStatus.open.value, FindingStatus.confirmed.value]))
+        .where(
+            Finding.organization_id == org_id,
+            Finding.status.in_([FindingStatus.open.value, FindingStatus.confirmed.value]),
+        )
         .group_by(Finding.severity)
     ).all()
-    total = db.scalar(select(func.count()).select_from(Finding)) or 0
+    total = (
+        db.scalar(select(func.count()).select_from(Finding).where(Finding.organization_id == org_id)) or 0
+    )
     by_sev = {s.value: 0 for s in Severity}
     by_sev.update(dict(rows))
     return FindingsSummary(

@@ -27,7 +27,7 @@ def test_authorized_dependency_gates_routes(client, db_session):
         return {"ok": api.id}
 
     api_id = client.post("/apis", json={"name": "A", "base_url": "http://a.io"}).json()["id"]
-    probe_client = TestClient(probe)
+    probe_client = TestClient(probe, headers=dict(client.headers))
     assert probe_client.post(f"/apis/{api_id}/probe").status_code == 403
     client.patch(f"/apis/{api_id}", json={"authorized": True})
     assert probe_client.post(f"/apis/{api_id}/probe").json() == {"ok": api_id}

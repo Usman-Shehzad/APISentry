@@ -14,6 +14,7 @@ from app.modules.openapi.fetch import (
 )
 from app.modules.openapi.parser import SpecError, parse_spec
 from app.modules.openapi.schemas import ImportResult, SpecRead, UrlImportRequest
+from app.modules.organizations.deps import AnalystMember
 
 HttpClient = Annotated[httpx.Client, Depends(get_http_client)]
 _FETCH_STATUS = {
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/apis/{api_id}/spec", tags=["openapi"])
 
 
 @router.post("/upload", response_model=ImportResult)
-def import_spec_file(api: ApiDep, db: DbSession, file: UploadFile):
+def import_spec_file(api: ApiDep, _: AnalystMember, db: DbSession, file: UploadFile):
     # Sync route: parsing + DB work run in the threadpool, not on the event loop.
     raw = file.file.read(MAX_SPEC_BYTES + 1)
     if len(raw) > MAX_SPEC_BYTES:
@@ -39,7 +40,9 @@ def import_spec_file(api: ApiDep, db: DbSession, file: UploadFile):
 
 
 @router.post("/url", response_model=ImportResult)
-def import_spec_url(data: UrlImportRequest, api: AuthorizedApiDep, db: DbSession, client: HttpClient):
+def import_spec_url(
+    data: UrlImportRequest, api: AuthorizedApiDep, _: AnalystMember, db: DbSession, client: HttpClient
+):
     """Fetch the spec from the API itself. Requires authorization and a same-origin URL."""
     try:
         raw = fetch_spec(client, data.url.strip(), api.base_url)

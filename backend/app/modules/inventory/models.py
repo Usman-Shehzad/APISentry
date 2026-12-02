@@ -13,13 +13,22 @@ def _now() -> datetime:
 
 class Api(Base):
     __tablename__ = "apis"
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_api_org_name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), index=True)
     base_url: Mapped[str] = mapped_column(String(500))
     environment: Mapped[str] = mapped_column(String(20), default="dev")
     auth_type: Mapped[str] = mapped_column(String(20), default="none")
     authorized: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Who attested that we may test this API, and when (cleared when authorization is revoked).
+    authorized_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    authorized_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     updated_at: Mapped[datetime] = mapped_column(

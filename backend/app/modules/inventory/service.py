@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -31,25 +33,39 @@ def _commit(db: Session, api: Api) -> Api:
     return api
 
 
-def create_api(db: Session, data: ApiCreate) -> Api:
-    api = Api(**data.model_dump(mode="json"))
+def _stamp_authorization(api: Api, authorized: bool, actor_user_id: int) -> None:
+    """Record who granted authorization (and when); clear it when revoked."""
+    api.authorized = authorized
+    api.authorized_by_user_id = actor_user_id if authorized else None
+    api.authorized_at = datetime.now(UTC) if authorized else None
+
+
+def create_api(db: Session, org_id: int, actor_user_id: int, data: ApiCreate) -> Api:
+    api = Api(organization_id=org_id, **data.model_dump(mode="json", exclude={"authorized"}))
+    if data.authorized:
+        _stamp_authorization(api, True, actor_user_id)
     db.add(api)
     return _commit(db, api)
 
 
-def list_apis(db: Session) -> list[Api]:
-    return list(db.scalars(select(Api).order_by(Api.id)))
+def list_apis(db: Session, org_id: int) -> list[Api]:
+    return list(db.scalars(select(Api).where(Api.organization_id == org_id).order_by(Api.id)))
 
 
-def get_api(db: Session, api_id: int) -> Api | None:
-    return db.get(Api, api_id)
+def get_api(db: Session, org_id: int, api_id: int) -> Api | None:
+    """Only returns the API if it belongs to `org_id`: this is the tenant boundary."""
+    return db.scalar(select(Api).where(Api.id == api_id, Api.organization_id == org_id))
 
 
-def update_api(db: Session, api: Api, data: ApiUpdate) -> Api:
+def update_api(db: Session, api: Api, data: ApiUpdate, actor_user_id: int) -> Api:
     changes = data.model_dump(mode="json", exclude_unset=True)
-    # name/base_url/environment/auth_type/authorized are NOT NULL: ignore explicit nulls.
+    # Required columns ignore explicit nulls; `notes` may be cleared.
     for field, value in changes.items():
         if value is None and field != "notes":
+            continue
+        if field == "authorized":
+            if value != api.authorized:
+                _stamp_authorization(api, value, actor_user_id)
             continue
         setattr(api, field, value)
     return _commit(db, api)
@@ -100,10 +116,12 @@ def require_authorized(api: Api) -> Api:
     return api
 
 
-def get_summary(db: Session) -> InventorySummary:
+def get_summary(db: Session, org_id: int) -> InventorySummary:
     # COUNT(*) FILTER avoids SUM(boolean), which SQLAlchemy would coerce back to a bool.
     total_apis, authorized_apis = db.execute(
-        select(func.count(), func.count().filter(Api.authorized.is_(True))).select_from(Api)
+        select(func.count(), func.count().filter(Api.authorized.is_(True)))
+        .select_from(Api)
+        .where(Api.organization_id == org_id)
     ).one()
     total, no_auth, unknown, undocumented = db.execute(
         select(
@@ -111,11 +129,18 @@ def get_summary(db: Session) -> InventorySummary:
             func.count().filter(Endpoint.auth_required.is_(False)),
             func.count().filter(Endpoint.auth_required.is_(None)),
             func.count().filter(Endpoint.spec_status == "undocumented"),
-        ).select_from(Endpoint)
+        )
+        .select_from(Endpoint)
+        .join(Api, Api.id == Endpoint.api_id)
+        .where(Api.organization_id == org_id)
     ).one()
     by_method = dict(
         db.execute(
-            select(Endpoint.method, func.count()).group_by(Endpoint.method).order_by(Endpoint.method)
+            select(Endpoint.method, func.count())
+            .join(Api, Api.id == Endpoint.api_id)
+            .where(Api.organization_id == org_id)
+            .group_by(Endpoint.method)
+            .order_by(Endpoint.method)
         ).all()
     )
     return InventorySummary(

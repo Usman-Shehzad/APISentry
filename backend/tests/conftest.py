@@ -66,7 +66,21 @@ def register_user(anon_client: TestClient) -> Callable[..., dict]:
 
 @pytest.fixture()
 def client(anon_client: TestClient, register_user: Callable[..., dict]) -> TestClient:
-    """Signed-in client: sends a valid access token on every request."""
+    """Signed-in owner of their personal workspace: sends the access token and organization header."""
     token = register_user()["access_token"]
     anon_client.headers["Authorization"] = f"Bearer {token}"
+    org_id = anon_client.get("/orgs").json()[0]["id"]
+    anon_client.headers["X-Organization-Id"] = str(org_id)
+    anon_client.org_id = org_id  # type: ignore[attr-defined]
     return anon_client
+
+
+@pytest.fixture()
+def org(db_session: Session):
+    """A bare organization row for tests that insert tenant-owned records directly."""
+    from app.modules.organizations.models import Organization
+
+    organization = Organization(name="Test Org", slug="test-org")
+    db_session.add(organization)
+    db_session.commit()
+    return organization

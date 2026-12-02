@@ -12,12 +12,14 @@ from app.modules.findings.schemas import (
     FindingStatusUpdate,
     Severity,
 )
+from app.modules.organizations.deps import AnalystMember, OrgMember
 
 router = APIRouter(prefix="/findings", tags=["findings"])
 
 
 @router.get("", response_model=FindingPage)
 def list_findings(
+    member: OrgMember,
     db: DbSession,
     api_id: int | None = None,
     severity: Severity | None = None,
@@ -27,28 +29,35 @@ def list_findings(
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
     items, total = service.list_findings(
-        db, api_id=api_id, severity=severity, status=status, check_id=check_id, limit=limit, offset=offset
+        db,
+        member.organization_id,
+        api_id=api_id,
+        severity=severity,
+        status=status,
+        check_id=check_id,
+        limit=limit,
+        offset=offset,
     )
     return FindingPage(items=items, total=total)
 
 
 # Declared before "/{finding_id}" so "summary" is not parsed as an id.
 @router.get("/summary", response_model=FindingsSummary)
-def findings_summary(db: DbSession):
-    return service.get_summary(db)
+def findings_summary(member: OrgMember, db: DbSession):
+    return service.get_summary(db, member.organization_id)
 
 
 @router.get("/{finding_id}", response_model=FindingDetail)
-def get_finding(finding_id: int, db: DbSession):
-    finding = service.get_finding(db, finding_id)
+def get_finding(finding_id: int, member: OrgMember, db: DbSession):
+    finding = service.get_finding(db, member.organization_id, finding_id)
     if finding is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
     return finding
 
 
 @router.patch("/{finding_id}", response_model=FindingDetail)
-def update_finding_status(finding_id: int, data: FindingStatusUpdate, db: DbSession):
-    finding = service.get_finding(db, finding_id)
+def update_finding_status(finding_id: int, data: FindingStatusUpdate, member: AnalystMember, db: DbSession):
+    finding = service.get_finding(db, member.organization_id, finding_id)
     if finding is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
     return service.set_status(db, finding, data.status)

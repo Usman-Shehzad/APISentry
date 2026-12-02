@@ -5,10 +5,12 @@ from fastapi import Depends, HTTPException, status
 from app.core.db import DbSession
 from app.modules.inventory import service
 from app.modules.inventory.models import Api
+from app.modules.organizations.deps import OrgMember
 
 
-def get_api_or_404(api_id: int, db: DbSession) -> Api:
-    api = service.get_api(db, api_id)
+def get_api_or_404(api_id: int, db: DbSession, member: OrgMember) -> Api:
+    """The API in the caller's organization; another organization's API is simply "not found"."""
+    api = service.get_api(db, member.organization_id, api_id)
     if api is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "API not found")
     return api

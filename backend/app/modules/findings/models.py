@@ -26,6 +26,10 @@ class Finding(Base):
     __table_args__ = (UniqueConstraint("api_id", "fingerprint", name="uq_finding_fingerprint"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Denormalized from the API so tenant filtering needs no join and a mismatch is detectable.
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
     api_id: Mapped[int] = mapped_column(ForeignKey("apis.id", ondelete="CASCADE"), index=True)
     # Findings outlive endpoint deletion; method/path are kept denormalized for display.
     endpoint_id: Mapped[int | None] = mapped_column(

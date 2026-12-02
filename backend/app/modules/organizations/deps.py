@@ -48,3 +48,6 @@ def require_role(minimum: Role, source=get_path_membership):
 
 PathMembership = Annotated[Membership, Depends(get_path_membership)]
 OrgMember = Annotated[Membership, Depends(get_header_membership)]
+
+AnalystMember = Annotated[Membership, Depends(require_role(Role.analyst, source=get_header_membership))]
+AdminMember = Annotated[Membership, Depends(require_role(Role.admin, source=get_header_membership))]

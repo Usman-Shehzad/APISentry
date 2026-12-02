@@ -7,8 +7,8 @@ from app.modules.inventory.models import Api, Endpoint
 
 @pytest.fixture()
 def seeded(client, db_session):
-    api = Api(name="A", base_url="http://a.io")
-    other = Api(name="B", base_url="http://b.io")
+    api = Api(organization_id=client.org_id, name="A", base_url="http://a.io")
+    other = Api(organization_id=client.org_id, name="B", base_url="http://b.io")
     db_session.add_all([api, other])
     db_session.commit()
     for i, sev in enumerate([Severity.low, Severity.critical, Severity.medium, Severity.high]):
@@ -94,7 +94,7 @@ def test_deleting_api_cascades_findings_and_evidence(client, seeded, db_session)
 
 
 def test_deleting_endpoint_keeps_finding(client, db_session):
-    api = Api(name="A", base_url="http://a.io")
+    api = Api(organization_id=client.org_id, name="A", base_url="http://a.io")
     db_session.add(api)
     db_session.commit()
     ep = Endpoint(api_id=api.id, path="/x", method="GET")

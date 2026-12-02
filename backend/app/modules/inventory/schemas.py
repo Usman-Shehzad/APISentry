@@ -66,6 +66,8 @@ class ApiRead(BaseModel):
     environment: Environment
     auth_type: AuthType
     authorized: bool
+    authorized_by_user_id: int | None
+    authorized_at: datetime | None
     notes: str | None
     created_at: datetime
     updated_at: datetime
