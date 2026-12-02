@@ -1,0 +1,24 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict
+
+
+class SpecRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    api_id: int
+    title: str
+    version: str
+    spec_version: str
+    source: str
+    imported_at: datetime
+
+
+class ImportResult(BaseModel):
+    spec: SpecRead
+    servers: list[str]
+    security_schemes: dict[str, str]
+    created: int
+    updated: int
+    marked_undocumented: int
+    skipped: list[str]
