@@ -28,8 +28,8 @@ Because tenancy touches every table, it is built **right after the findings foun
 1. ✅ Inventory (APIs, endpoints, summary, migrations)
 2. ✅ OpenAPI import (file upload, URL with SSRF guard)
 3. ✅ Findings & evidence (models, redaction, API, UI)
-4. **▶ SaaS foundation:** ✅ 4.1 users + auth · ✅ 4.2 organizations, memberships, roles · ✅ 4.3 scope all data by organization (+ role gates, authorization attribution) · ✅ 4.4 login/signup UI + org switcher (built alongside 4.1–4.2) · ✅ 4.5 invitations · ▶ 4.6 audit log
-5. Spec analyzer (writes findings)
+4. **✅ SaaS foundation:** ✅ 4.1 users + auth · ✅ 4.2 organizations, memberships, roles · ✅ 4.3 scope all data by organization (+ role gates, authorization attribution) · ✅ 4.4 login/signup UI + org switcher (built alongside 4.1–4.2) · ✅ 4.5 invitations · ✅ 4.6 audit log
+5. **▶ Spec analyzer** (writes findings)
 6. Security lab (crAPI)
 7. Authentication testing · 8. JWT analyzer · 9. BOLA · 10. Scan orchestration · 11. Dashboard polish → MVP
 

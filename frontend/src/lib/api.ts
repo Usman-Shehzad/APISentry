@@ -114,6 +114,22 @@ export interface FindingDetail extends Finding {
   evidence: Evidence[];
 }
 
+export interface AuditEntry {
+  id: number;
+  action: string;
+  actor_email: string | null;
+  target_type: string | null;
+  target_id: number | null;
+  target_label: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+}
+
 export interface FindingPage {
   items: Finding[];
   total: number;
@@ -324,6 +340,11 @@ export const api = {
     if (f.status) q.set("status", f.status);
     q.set("limit", "200");
     return request<FindingPage>(`/findings?${q}`);
+  },
+  listAuditLog: (category: string, limit: number, offset: number) => {
+    const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (category) q.set("category", category);
+    return request<AuditPage>(`/audit-logs?${q}`);
   },
   getFinding: (id: number) => request<FindingDetail>(`/findings/${id}`),
   setFindingStatus: (id: number, status: FindingStatus) =>

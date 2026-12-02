@@ -7,8 +7,10 @@ import { useAuth } from "@/components/auth-provider";
 import { AuthLayout } from "@/components/auth-layout";
 import { Logo } from "@/components/logo";
 import { useOrg } from "@/components/org-provider";
+import { roleAtLeast } from "@/lib/api";
 import {
   BugIcon,
+  HistoryIcon,
   CloseIcon,
   CollapseIcon,
   ExpandIcon,
@@ -24,6 +26,7 @@ const NAV = [
   { href: "/apis", label: "API Inventory", icon: ServerIcon },
   { href: "/findings", label: "Findings", icon: BugIcon },
   { href: "/organization", label: "Organization", icon: UsersIcon },
+  { href: "/audit", label: "Audit Log", icon: HistoryIcon, minRole: "admin" as const },
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
@@ -53,7 +56,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
       </label>
 
       <nav className="flex flex-col gap-1">
-        {NAV.map(({ href, label, icon: Icon, exact }) => {
+        {NAV.filter((n) => !n.minRole || (current && roleAtLeast(current.role, n.minRole))).map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
