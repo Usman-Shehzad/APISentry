@@ -4,3 +4,6 @@ testpaths = ["tests"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.ruff]
+extend-exclude = ["migrations/versions"]

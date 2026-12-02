@@ -1,1 +1,38 @@
 # APISentry
+
+API security assessment and continuous testing framework. See [PLAN.md](PLAN.md) for the roadmap.
+
+> Use only on systems you own or are explicitly authorized to test.
+
+## Run locally
+
+**Backend** (FastAPI, port 8000)
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+alembic upgrade head          # create / update the database schema
+uvicorn app.main:app --reload
+```
+
+**Frontend** (Next.js, port 3000)
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+**Tests:** `cd backend && pytest -q`
+
+## Database migrations
+
+Schema changes go through Alembic (`backend/migrations/`).
+
+```bash
+alembic revision --autogenerate -m "describe change"   # after editing models
+alembic upgrade head
+```
+
+The database defaults to SQLite (`backend/sentinel.db`); set `DATABASE_URL` in `backend/.env` to use PostgreSQL.
