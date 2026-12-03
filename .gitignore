@@ -7,3 +7,7 @@ node_modules/
 dist/
 *.db
 .DS_Store
+
+# Lab: the crAPI settings file has no secrets; seeded accounts do
+!lab/.env
+lab/users.json
