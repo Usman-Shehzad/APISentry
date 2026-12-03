@@ -71,6 +71,16 @@ export interface AnalysisSummary {
   by_severity: Record<string, number>;
 }
 
+export interface AuthTestSummary {
+  tested: number;
+  skipped_mutating: number;
+  skipped_unsecured: number;
+  unreachable: number;
+  findings: number;
+  created: number;
+  resolved: number;
+}
+
 export interface ImportResult {
   spec: SpecInfo;
   servers: string[];
@@ -340,6 +350,7 @@ export const api = {
     body.append("file", file);
     return request<ImportResult>(`/apis/${apiId}/spec/upload`, { method: "POST", body });
   },
+  runAuthTest: (apiId: number) => request<AuthTestSummary>(`/apis/${apiId}/auth-test`, { method: "POST" }),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),
   importSpecUrl: (apiId: number, url: string) =>
     request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),

@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { EndpointForm } from "@/components/endpoint-form";
 import { usePermissions } from "@/components/org-provider";
+import { AuthTest } from "@/components/auth-test";
 import { SpecImport } from "@/components/spec-import";
 import { Badge, ErrorText } from "@/components/ui";
 
@@ -65,6 +66,7 @@ export function ApiDetail({ id }: { id: number }) {
       )}
       <ErrorText message={actionError} />
 
+      <AuthTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={endpoints.reload} />
       <SpecImport
         apiId={id}
         baseUrl={a.base_url}
