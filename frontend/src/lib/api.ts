@@ -81,6 +81,16 @@ export interface AuthTestSummary {
   resolved: number;
 }
 
+export interface JwtAnalysis {
+  header: Record<string, unknown>;
+  claims: Record<string, unknown>;
+  issues: { check_id: string; severity: string; title: string }[];
+  tamper_status: "not_run" | "done" | "inconclusive_baseline" | "inconclusive_public" | "unreachable";
+  tamper: { name: string; status: number | null; accepted: boolean }[];
+  created: number;
+  resolved: number;
+}
+
 export interface ImportResult {
   spec: SpecInfo;
   servers: string[];
@@ -350,6 +360,8 @@ export const api = {
     body.append("file", file);
     return request<ImportResult>(`/apis/${apiId}/spec/upload`, { method: "POST", body });
   },
+  analyzeJwt: (apiId: number, token: string, endpointId: number | null) =>
+    request<JwtAnalysis>(`/apis/${apiId}/jwt-analysis`, json("POST", { token, endpoint_id: endpointId })),
   runAuthTest: (apiId: number) => request<AuthTestSummary>(`/apis/${apiId}/auth-test`, { method: "POST" }),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),
   importSpecUrl: (apiId: number, url: string) =>
