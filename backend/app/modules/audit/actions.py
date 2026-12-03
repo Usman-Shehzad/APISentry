@@ -12,6 +12,7 @@ class Action:
     SPEC_IMPORTED = "spec.imported"
     SPEC_ANALYZED = "spec.analyzed"
     AUTH_TEST_RUN = "authtest.run"
+    JWT_ANALYZED = "jwt.analyzed"
     FINDING_STATUS_CHANGED = "finding.status_changed"
     ORG_CREATED = "org.created"
     ORG_RENAMED = "org.renamed"
@@ -23,4 +24,4 @@ class Action:
     INVITATION_ACCEPTED = "invitation.accepted"
 
 
-CATEGORIES = ["api", "endpoint", "spec", "authtest", "finding", "org", "member", "invitation"]
+CATEGORIES = ["api", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]

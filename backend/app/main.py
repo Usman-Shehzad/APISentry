@@ -16,6 +16,7 @@ from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.invitations.router import org_router as org_invitations_router
 from app.modules.invitations.router import router as invitations_router
+from app.modules.jwtlab.router import router as jwt_router
 from app.modules.openapi.router import router as openapi_router
 from app.modules.organizations.router import router as organizations_router
 
@@ -48,4 +49,5 @@ app.include_router(inventory_router, dependencies=_protected)
 app.include_router(openapi_router, dependencies=_protected)
 app.include_router(analyzer_router, dependencies=_protected)
 app.include_router(authtest_router, dependencies=_protected)
+app.include_router(jwt_router, dependencies=_protected)
 app.include_router(findings_router, dependencies=_protected)
