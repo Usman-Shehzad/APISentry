@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     version: str = "0.1.0"
     environment: str = "dev"  # dev | staging | prod
     database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: list[str] = ["http://localhost:7000"]
 
     # Auth
     secret_key: str = _DEV_SECRET

@@ -6,7 +6,7 @@ API security assessment and continuous testing framework. See [PLAN.md](PLAN.md)
 
 ## Run locally
 
-**Backend** (FastAPI, port 8000)
+**Backend** (FastAPI, port 7001)
 
 ```bash
 cd backend
@@ -14,15 +14,15 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env          # points at local PostgreSQL (see "Database" below)
 alembic upgrade head          # create / update the database schema
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 7001
 ```
 
-**Frontend** (Next.js, port 3000)
+**Frontend** (Next.js, port 7000)
 
 ```bash
 cd frontend
 pnpm install
-pnpm dev
+pnpm dev                      # runs on :7000 and proxies /api/* to :7001
 ```
 
 **Tests:** `cd backend && pytest -q`
