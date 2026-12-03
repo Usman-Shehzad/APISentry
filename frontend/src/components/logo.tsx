@@ -46,13 +46,17 @@ export function Wordmark({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
-export function Logo({ className = "" }: { className?: string }) {
+export function Logo({ className = "", iconOnly = false }: { className?: string; iconOnly?: boolean }) {
   return (
-    <Link href="/" className={`group flex items-center gap-2.5 text-lg font-semibold ${className}`}>
+    <Link
+      href="/"
+      title={iconOnly ? "APISentry" : undefined}
+      className={`group flex items-center gap-2.5 text-lg font-semibold ${className}`}
+    >
       <span className="transition group-hover:scale-105">
         <LogoTile />
       </span>
-      <Wordmark />
+      {!iconOnly && <Wordmark />}
     </Link>
   );
 }

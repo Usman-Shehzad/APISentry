@@ -118,3 +118,18 @@ export const HistoryIcon = (p: P) => (
     <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2" />
   </Icon>
 );
+export const CollapseSidebarIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="m14 6-6 6 6 6" />
+  </Icon>
+);
+export const ExpandSidebarIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="m10 6 6 6-6 6" />
+  </Icon>
+);
+export const ChevronDownIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
