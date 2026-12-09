@@ -1,4 +1,12 @@
-# Local PostgreSQL for development: `docker compose up -d db`
+# Full local stack: `docker compose up -d --build`, then open http://localhost:7000.
+#
+# This is a local/dev stack, not a hardened production deployment: ENVIRONMENT=dev keeps the
+# refresh-token cookie usable over plain HTTP. Put a real reverse proxy with TLS in front, set
+# ENVIRONMENT=prod, SECRET_KEY and SUPERADMIN_PASSWORD before exposing this anywhere public —
+# see README.md "Deploying".
+#
+# To run only the database (e.g. while running backend/frontend locally with `uvicorn`/`pnpm dev`):
+# `docker compose up -d db`
 services:
   db:
     image: postgres:17
@@ -14,6 +22,35 @@ services:
       test: ["CMD-SHELL", "pg_isready -U sentinel"]
       interval: 5s
       retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      ENVIRONMENT: dev
+      DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
+      SUPERADMIN_EMAIL: admin@example.com
+      SUPERADMIN_PASSWORD: Admin@12345678
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "7001:7001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:7001
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "7000:7000"
 
 volumes:
   pgdata:

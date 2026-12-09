@@ -50,3 +50,39 @@ sudo -u postgres psql -c "CREATE DATABASE sentinel OWNER sentinel;"
 Then run `alembic upgrade head`. On startup the backend creates a default platform administrator from `backend/.env`
 (`SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD`, default `admin@example.com` / `Admin@12345678` in dev). Change them before deploying: outside dev the default password is rejected. Existing accounts are never overwritten. Set `DATABASE_URL` in `backend/.env` to point elsewhere. The test suite
 always uses an in-memory SQLite database, so tests need no server.
+
+## Running the whole stack with Docker
+
+No local Python or Node setup needed — this builds Postgres, the backend and the frontend and wires
+them together.
+
+```bash
+docker compose up -d --build
+```
+
+- Frontend: http://localhost:7000
+- Backend (OpenAPI docs): http://localhost:7001/docs
+- Sign in with the default superadmin: `admin@example.com` / `Admin@12345678`
+
+The first build downloads base images and installs dependencies, so it takes a few minutes; later
+runs are fast. The backend container runs `alembic upgrade head` automatically every time it starts,
+so the schema is always current. Logs: `docker compose logs -f backend frontend`. Stop everything
+with `docker compose down` (add `-v` to also delete the database volume).
+
+To run only Postgres in Docker while developing the backend/frontend natively, use `docker compose up -d db`
+instead (see "Database" above).
+
+### Deploying
+
+The compose file as checked in is a **local/dev stack**: `ENVIRONMENT=dev` keeps the refresh-token
+cookie usable over plain HTTP, and the superadmin password is the public default from this README.
+Before putting it anywhere reachable by anyone else:
+
+1. Put a real reverse proxy with TLS (nginx, Caddy, Traefik, your cloud load balancer) in front of
+   the frontend container; browsers only send `Secure` cookies over HTTPS.
+2. Override the `backend` service's environment: `ENVIRONMENT=prod`, a random `SECRET_KEY`
+   (`python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), and a unique `SUPERADMIN_PASSWORD`
+   (12+ characters) — the app refuses to start in `prod` with the dev defaults.
+3. Change the Postgres credentials in `docker-compose.yml` from the `sentinel`/`sentinel` defaults.
+4. Keep `backend/.env` and any `.env` passed to Docker out of git (already git-ignored) and out of
+   the built image (`.dockerignore` already excludes it).
