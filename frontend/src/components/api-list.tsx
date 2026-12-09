@@ -6,7 +6,7 @@ import { useFetch } from "@/lib/use-fetch";
 import { ApiForm, AUTH_TYPES, ENVIRONMENTS } from "@/components/api-form";
 import { ApiMeta } from "@/components/api-meta";
 import { Drawer } from "@/components/drawer";
-import { PlusIcon, SearchIcon } from "@/components/icons";
+import { EyeIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { usePermissions } from "@/components/org-provider";
 import { Badge, buttonClass, ErrorText, inputClass } from "@/components/ui";
 
@@ -44,15 +44,9 @@ export function ApiList() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Toolbar: register button on the left, then search and filters */}
+      {/* Toolbar: search and filters on the left, count and the register button on the right */}
       <div className="flex flex-wrap items-center gap-3">
-        {canWrite && (
-          <button className={`${buttonClass} gap-1.5`} onClick={() => setDrawerOpen(true)}>
-            <PlusIcon className="size-4" />
-            Register API
-          </button>
-        )}
-        <div className="relative min-w-56 flex-1 sm:max-w-sm">
+        <div className="relative min-w-72 flex-1 sm:max-w-xl">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="search"
@@ -63,19 +57,19 @@ export function ApiList() {
             className={`${inputClass} pl-9`}
           />
         </div>
-        <select aria-label="Environment" className={`${inputClass} w-auto`} value={environment} onChange={(e) => setEnvironment(e.target.value)}>
+        <select aria-label="Environment" className={`${inputClass} w-52`} value={environment} onChange={(e) => setEnvironment(e.target.value)}>
           <option value="">All environments</option>
           {ENVIRONMENTS.map((v) => (
             <option key={v}>{v}</option>
           ))}
         </select>
-        <select aria-label="Auth type" className={`${inputClass} w-auto`} value={authType} onChange={(e) => setAuthType(e.target.value)}>
+        <select aria-label="Auth type" className={`${inputClass} w-52`} value={authType} onChange={(e) => setAuthType(e.target.value)}>
           <option value="">Any auth type</option>
           {AUTH_TYPES.map((v) => (
             <option key={v}>{v}</option>
           ))}
         </select>
-        <select aria-label="Authorization" className={`${inputClass} w-auto`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Authorization" className={`${inputClass} w-52`} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Any status</option>
           <option value="authorized">Authorized</option>
           <option value="unauthorized">Not authorized</option>
@@ -85,11 +79,19 @@ export function ApiList() {
             Clear
           </button>
         )}
-        {data && (
-          <span className="ml-auto text-sm text-zinc-500">
-            {filtering ? `${filtered.length} of ${data.length}` : data.length} API{data.length === 1 ? "" : "s"}
-          </span>
-        )}
+        <div className="ml-auto flex items-center gap-4">
+          {data && (
+            <span className="text-sm text-zinc-500">
+              {filtering ? `${filtered.length} of ${data.length}` : data.length} API{data.length === 1 ? "" : "s"}
+            </span>
+          )}
+          {canWrite && (
+            <button className={`${buttonClass} gap-1.5`} onClick={() => setDrawerOpen(true)}>
+              <PlusIcon className="size-4" />
+              Register API
+            </button>
+          )}
+        </div>
       </div>
 
       {!canWrite && <p className="text-sm text-zinc-500">You have read-only access in this organization.</p>}
@@ -125,16 +127,13 @@ export function ApiList() {
                 <th>Env</th>
                 <th>Auth</th>
                 <th>Status</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((a) => (
-                <tr key={a.id} onClick={() => setSelected(a.id)} className="cursor-pointer border-t border-zinc-200 dark:border-zinc-800">
-                  <td>
-                    <button onClick={(e) => { e.stopPropagation(); setSelected(a.id); }} className="text-left font-medium underline-offset-4 hover:text-accent hover:underline">
-                      {a.name}
-                    </button>
-                  </td>
+                <tr key={a.id} className="border-t border-zinc-200 dark:border-zinc-800">
+                  <td className="font-medium">{a.name}</td>
                   <td className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{a.base_url}</td>
                   <td>
                     <Badge tone="gray">{a.environment}</Badge>
@@ -142,6 +141,16 @@ export function ApiList() {
                   <td className="text-zinc-600 dark:text-zinc-400">{a.auth_type}</td>
                   <td>
                     <Badge tone={a.authorized ? "green" : "red"}>{a.authorized ? "authorized" : "not authorized"}</Badge>
+                  </td>
+                  <td className="text-right">
+                    <button
+                      onClick={() => setSelected(a.id)}
+                      aria-label={`View details of ${a.name}`}
+                      title="View details"
+                      className="inline-grid size-8 place-items-center rounded-lg text-zinc-400 transition hover:bg-accent/10 hover:text-accent"
+                    >
+                      <EyeIcon className="size-[18px]" />
+                    </button>
                   </td>
                 </tr>
               ))}

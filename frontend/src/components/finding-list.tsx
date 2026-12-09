@@ -5,7 +5,7 @@ import { api, type FindingStatus, type Severity } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { Drawer } from "@/components/drawer";
 import { FindingDetail } from "@/components/finding-detail";
-import { SearchIcon } from "@/components/icons";
+import { EyeIcon, SearchIcon } from "@/components/icons";
 import { Badge, ErrorText, inputClass, StatusBadge } from "@/components/ui";
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -49,7 +49,7 @@ export function FindingList() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-56 flex-1 sm:max-w-sm">
+        <div className="relative min-w-72 flex-1 sm:max-w-xl">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="search"
@@ -60,13 +60,13 @@ export function FindingList() {
             className={`${inputClass} pl-9`}
           />
         </div>
-        <select aria-label="Severity" className={`${inputClass} w-auto`} value={severity} onChange={(e) => setSeverity(e.target.value as Severity | "")}>
+        <select aria-label="Severity" className={`${inputClass} w-52`} value={severity} onChange={(e) => setSeverity(e.target.value as Severity | "")}>
           <option value="">All severities</option>
           {SEVERITIES.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
-        <select aria-label="Status" className={`${inputClass} w-auto`} value={status} onChange={(e) => setStatus(e.target.value as FindingStatus | "")}>
+        <select aria-label="Status" className={`${inputClass} w-52`} value={status} onChange={(e) => setStatus(e.target.value as FindingStatus | "")}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -74,7 +74,7 @@ export function FindingList() {
             </option>
           ))}
         </select>
-        <select aria-label="API" className={`${inputClass} w-auto max-w-48`} value={apiId} onChange={(e) => setApiId(e.target.value)}>
+        <select aria-label="API" className={`${inputClass} w-52`} value={apiId} onChange={(e) => setApiId(e.target.value)}>
           <option value="">All APIs</option>
           {apis.data?.map((a) => (
             <option key={a.id} value={a.id}>
@@ -120,33 +120,32 @@ export function FindingList() {
                 <th>Endpoint</th>
                 <th>API</th>
                 <th>Status</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((f) => (
-                <tr
-                  key={f.id}
-                  onClick={() => setSelected(f.id)}
-                  className="cursor-pointer border-t border-zinc-200 dark:border-zinc-800"
-                >
+                <tr key={f.id} className="border-t border-zinc-200 dark:border-zinc-800">
                   <td>
                     <Badge tone={f.severity}>{f.severity}</Badge>
                   </td>
                   <td className="max-w-xl">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelected(f.id);
-                      }}
-                      className="text-left font-medium underline-offset-4 hover:text-accent hover:underline"
-                    >
-                      {f.title}
-                    </button>
+                    <span className="font-medium">{f.title}</span>
                   </td>
                   <td className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{f.method && f.path ? `${f.method} ${f.path}` : "—"}</td>
                   <td className="text-zinc-600 dark:text-zinc-400">{apiNames.get(f.api_id) ?? f.api_id}</td>
                   <td>
                     <StatusBadge status={f.status} />
+                  </td>
+                  <td className="text-right">
+                    <button
+                      onClick={() => setSelected(f.id)}
+                      aria-label={`View details of finding: ${f.title}`}
+                      title="View details"
+                      className="inline-grid size-8 place-items-center rounded-lg text-zinc-400 transition hover:bg-accent/10 hover:text-accent"
+                    >
+                      <EyeIcon className="size-[18px]" />
+                    </button>
                   </td>
                 </tr>
               ))}

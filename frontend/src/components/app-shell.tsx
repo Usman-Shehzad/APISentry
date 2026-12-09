@@ -10,7 +10,9 @@ import { useOrg } from "@/components/org-provider";
 import { roleAtLeast } from "@/lib/api";
 import { RoleBadge } from "@/components/ui";
 import {
+  ArrowLeftIcon,
   BugIcon,
+  CheckIcon,
   HistoryIcon,
   CloseIcon,
   CollapseIcon,
@@ -29,7 +31,6 @@ const NAV = [
   { href: "/", label: "Overview", icon: HomeIcon, exact: true },
   { href: "/apis", label: "API Inventory", icon: ServerIcon },
   { href: "/findings", label: "Findings", icon: BugIcon },
-  { href: "/organization", label: "Organization", icon: UsersIcon },
   { href: "/audit", label: "Audit Log", icon: HistoryIcon, minRole: "admin" as const },
 ];
 
@@ -41,43 +42,11 @@ function SidebarContent({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
-  const { orgs, current, switchOrg } = useOrg();
+  const { current } = useOrg();
 
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Logo className={`pt-1 ${collapsed ? "justify-center px-0" : "px-2"}`} iconOnly={collapsed} />
-
-      {collapsed ? (
-        <select
-          aria-label="Organization"
-          value={current?.id ?? ""}
-          onChange={(e) => switchOrg(Number(e.target.value))}
-          title="Switch organization"
-          className="input h-9 w-9 shrink-0 self-center !px-0 text-center text-xs"
-        >
-          {orgs.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <label className="flex flex-col gap-1.5 px-1 text-xs font-medium uppercase tracking-wider text-zinc-500">
-          Workspace
-          <select
-            aria-label="Organization"
-            value={current?.id ?? ""}
-            onChange={(e) => switchOrg(Number(e.target.value))}
-            className="input text-sm font-normal normal-case tracking-normal text-foreground"
-          >
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
 
       <nav className="flex flex-col gap-1">
         {NAV.filter((n) => !n.minRole || (current && roleAtLeast(current.role, n.minRole))).map(({ href, label, icon: Icon, exact }) => {
@@ -113,7 +82,7 @@ function SidebarContent({
  * stays reachable even when the sidebar is collapsed to icons. */
 function ProfileMenu() {
   const { user, logout } = useAuth();
-  const { current } = useOrg();
+  const { orgs, current, switchOrg } = useOrg();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const initial = (user?.full_name || user?.email || "?").charAt(0).toUpperCase();
@@ -160,6 +129,40 @@ function ProfileMenu() {
               </p>
             )}
           </div>
+          {orgs.length > 0 && (
+            <div className="border-b border-zinc-200 py-1 dark:border-zinc-800">
+              <p className="px-3 pt-1.5 pb-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">Workspace</p>
+              <div className="max-h-44 overflow-y-auto">
+                {orgs.map((o) => (
+                  <button
+                    key={o.id}
+                    role="menuitemradio"
+                    aria-checked={o.id === current?.id}
+                    onClick={() => {
+                      setOpen(false);
+                      if (o.id !== current?.id) switchOrg(o.id);
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
+                  >
+                    <span className="grid size-5 shrink-0 place-items-center text-accent">
+                      {o.id === current?.id && <CheckIcon className="size-4" />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                    <RoleBadge role={o.role} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Link
+            href="/organization"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
+          >
+            <UsersIcon className="size-4 text-zinc-500" />
+            Organization & members
+          </Link>
           <Link
             href="/account"
             role="menuitem"
@@ -167,7 +170,7 @@ function ProfileMenu() {
             className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
           >
             <UserIcon className="size-4 text-zinc-500" />
-            Account settings
+            Account & activity
           </Link>
           <button
             role="menuitem"
@@ -180,6 +183,24 @@ function ProfileMenu() {
         </div>
       )}
     </div>
+  );
+}
+
+const PARENT_LABELS: Record<string, string> = { "/": "Overview", "/apis": "API Inventory", "/findings": "Findings" };
+
+/** Goes up one level (e.g. an API page back to the inventory; any top-level page back to Overview). */
+function BackButton() {
+  const pathname = usePathname();
+  if (pathname === "/") return null;
+  const parent = pathname.split("/").slice(0, -1).join("/") || "/";
+  return (
+    <Link
+      href={parent}
+      className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60"
+    >
+      <ArrowLeftIcon className="size-4" />
+      <span>{PARENT_LABELS[parent] ?? "Back"}</span>
+    </Link>
   );
 }
 
@@ -294,7 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="lg:hidden">
             <Logo className="text-base" />
           </div>
-          {/* Top-left on desktop (the sidebar has no room for it once collapsed to icons). */}
+          <BackButton />
           <div className="ml-auto flex items-center gap-2">
             <FullscreenButton />
             <ProfileMenu />

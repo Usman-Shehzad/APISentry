@@ -154,6 +154,14 @@ export interface AuditEntry {
   created_at: string;
 }
 
+export interface ActivitySummary {
+  days: number;
+  total: number;
+  daily: { date: string; count: number }[];
+  by_category: Record<string, number>;
+  last_action_at: string | null;
+}
+
 export interface AuditPage {
   items: AuditEntry[];
   total: number;
@@ -240,6 +248,7 @@ export interface User {
   id: number;
   email: string;
   full_name: string | null;
+  is_superadmin?: boolean;
   created_at: string;
 }
 
@@ -374,6 +383,12 @@ export const api = {
     q.set("limit", "200");
     return request<FindingPage>(`/findings?${q}`);
   },
+  listMyActivity: (category: string, limit: number, offset: number) => {
+    const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (category) q.set("category", category);
+    return request<AuditPage>(`/audit-logs/mine?${q}`);
+  },
+  myActivitySummary: (days: number) => request<ActivitySummary>(`/audit-logs/mine/summary?days=${days}`),
   listAuditLog: (category: string, limit: number, offset: number) => {
     const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (category) q.set("category", category);

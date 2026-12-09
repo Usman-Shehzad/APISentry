@@ -1,5 +1,5 @@
-import { AccountForm } from "@/components/account-form";
+import { AccountPage } from "@/components/account-page";
 
-export default function AccountPage() {
-  return <AccountForm />;
+export default function Account() {
+  return <AccountPage />;
 }

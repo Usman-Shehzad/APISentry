@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { api } from "@/lib/api";
@@ -72,10 +71,6 @@ export function ApiDetail({ id }: { id: number }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/apis" className="w-fit text-sm text-zinc-500 transition hover:text-foreground">
-        ← API Inventory
-      </Link>
-
       {/* Header */}
       <div className="card flex flex-wrap items-start gap-4 p-5">
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-accent to-accent-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
@@ -139,29 +134,23 @@ export function ApiDetail({ id }: { id: number }) {
       {tab === "endpoints" && (
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            {canWrite && (
-              <button className={`${buttonClass} gap-1.5`} onClick={() => setDrawer(true)}>
-                <PlusIcon className="size-4" />
-                Add endpoint
-              </button>
-            )}
-            <div className="relative min-w-56 flex-1 sm:max-w-sm">
+            <div className="relative min-w-72 flex-1 sm:max-w-xl">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search paths" aria-label="Search endpoints" className={`${inputClass} pl-9`} />
             </div>
-            <select aria-label="Method" className={`${inputClass} w-auto`} value={method} onChange={(e) => setMethod(e.target.value)}>
+            <select aria-label="Method" className={`${inputClass} w-48`} value={method} onChange={(e) => setMethod(e.target.value)}>
               <option value="">All methods</option>
               {METHODS.map((m) => (
                 <option key={m}>{m}</option>
               ))}
             </select>
-            <select aria-label="Authentication" className={`${inputClass} w-auto`} value={auth} onChange={(e) => setAuth(e.target.value)}>
+            <select aria-label="Authentication" className={`${inputClass} w-48`} value={auth} onChange={(e) => setAuth(e.target.value)}>
               <option value="">Any auth</option>
               <option value="yes">Secured</option>
               <option value="no">No auth</option>
               <option value="unknown">Unknown</option>
             </select>
-            <select aria-label="Specification status" className={`${inputClass} w-auto`} value={spec} onChange={(e) => setSpec(e.target.value)}>
+            <select aria-label="Specification status" className={`${inputClass} w-48`} value={spec} onChange={(e) => setSpec(e.target.value)}>
               <option value="">Any spec status</option>
               <option value="documented">Documented</option>
               <option value="undocumented">Undocumented</option>
@@ -171,9 +160,17 @@ export function ApiDetail({ id }: { id: number }) {
                 Clear
               </button>
             )}
-            <span className="ml-auto text-sm text-zinc-500">
-              {filtering ? `${filtered.length} of ${list.length}` : list.length} endpoint{list.length === 1 ? "" : "s"}
-            </span>
+            <div className="ml-auto flex items-center gap-4">
+              <span className="text-sm text-zinc-500">
+                {filtering ? `${filtered.length} of ${list.length}` : list.length} endpoint{list.length === 1 ? "" : "s"}
+              </span>
+              {canWrite && (
+                <button className={`${buttonClass} gap-1.5`} onClick={() => setDrawer(true)}>
+                  <PlusIcon className="size-4" />
+                  Add endpoint
+                </button>
+              )}
+            </div>
           </div>
           <ErrorText message={endpoints.error} />
 

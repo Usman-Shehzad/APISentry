@@ -1,38 +1,11 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { api, ROLES, roleAtLeast, type InvitationCreated, type Member, type Role } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { useOrg } from "@/components/org-provider";
 import { useFetch } from "@/lib/use-fetch";
-import { buttonClass, ErrorText, Field, inputClass, RoleBadge } from "@/components/ui";
-
-function Section({
-  title,
-  description,
-  right,
-  danger = false,
-  children,
-}: {
-  title: string;
-  description?: string;
-  right?: ReactNode;
-  danger?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section className={`card overflow-hidden ${danger ? "border-red-500/30!" : ""}`}>
-      <header className="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
-        <div>
-          <h2 className={`font-semibold ${danger ? "text-red-500" : ""}`}>{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-zinc-500">{description}</p>}
-        </div>
-        {right}
-      </header>
-      <div className="p-5">{children}</div>
-    </section>
-  );
-}
+import { buttonClass, ErrorText, Field, inputClass, RoleBadge, Section } from "@/components/ui";
 
 function Avatar({ name, size = "size-10" }: { name: string; size?: string }) {
   return (
