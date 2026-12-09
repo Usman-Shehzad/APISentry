@@ -10,6 +10,8 @@
   --ring: rgb(99 102 241 / 0.35);
   --glow-a: rgb(99 102 241 / 0.14);
   --glow-b: rgb(34 211 238 / 0.10);
+  --autofill-bg: #ffffff; /* must be opaque: it paints over the browser's autofill colour */
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +22,8 @@
     --ring: rgb(129 140 248 / 0.45);
     --glow-a: rgb(99 102 241 / 0.20);
     --glow-b: rgb(34 211 238 / 0.08);
+    --autofill-bg: #121629;
+    color-scheme: dark; /* dark native controls, suggestion popups and scrollbars */
   }
 }
 
@@ -86,6 +90,27 @@ body {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--ring);
   outline: none;
+}
+
+/* Browser autofill / picked suggestions paint a light-blue or white background and force dark text.
+   Cover it with an opaque inset shadow in our own colours and keep the text readable. */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus,
+.input:-webkit-autofill:active,
+.input:autofill,
+.input:autofill:hover,
+.input:autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--autofill-bg) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+.input:-webkit-autofill:focus,
+.input:autofill:focus {
+  box-shadow:
+    0 0 0 1000px var(--autofill-bg) inset,
+    0 0 0 3px var(--ring);
 }
 
 /* Tables: subtle header, row hover. */
@@ -158,6 +183,8 @@ table tbody tr:hover {
   --foreground: #eef0ff;
   --surface: rgb(255 255 255 / 0.06);
   --ring: rgb(129 140 248 / 0.45);
+  --autofill-bg: #151934; /* the translucent input fill, flattened over the dark panel */
+  color-scheme: dark;
   color: var(--foreground);
 }
 .auth-dark .input {
@@ -177,4 +204,10 @@ table tbody tr:hover {
 }
 .auth-dark ::selection {
   background: rgb(129 140 248 / 0.5);
+}
+
+/* Table cells inside cards get breathing room (they used to sit flush with the card edge). */
+.card table th,
+.card table td {
+  padding: 0.75rem 1rem;
 }
