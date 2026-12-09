@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { ApiForm, AUTH_TYPES, ENVIRONMENTS } from "@/components/api-form";
+import { ApiMeta } from "@/components/api-meta";
 import { Drawer } from "@/components/drawer";
 import { PlusIcon, SearchIcon } from "@/components/icons";
 import { usePermissions } from "@/components/org-provider";
@@ -15,6 +15,8 @@ export function ApiList() {
   const { canWrite } = usePermissions();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const [selected, setSelected] = useState<number | null>(null);
+  const closeSelected = useCallback(() => setSelected(null), []);
 
   const [query, setQuery] = useState("");
   const [environment, setEnvironment] = useState("");
@@ -127,11 +129,11 @@ export function ApiList() {
             </thead>
             <tbody>
               {filtered.map((a) => (
-                <tr key={a.id} className="border-t border-zinc-200 dark:border-zinc-800">
+                <tr key={a.id} onClick={() => setSelected(a.id)} className="cursor-pointer border-t border-zinc-200 dark:border-zinc-800">
                   <td>
-                    <Link href={`/apis/${a.id}`} className="font-medium underline-offset-4 hover:text-accent hover:underline">
+                    <button onClick={(e) => { e.stopPropagation(); setSelected(a.id); }} className="text-left font-medium underline-offset-4 hover:text-accent hover:underline">
                       {a.name}
-                    </Link>
+                    </button>
                   </td>
                   <td className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{a.base_url}</td>
                   <td>
@@ -161,6 +163,19 @@ export function ApiList() {
             void reload();
           }}
         />
+      </Drawer>
+
+      <Drawer open={selected !== null} onClose={closeSelected} title="API details">
+        {selected !== null && (
+          <ApiMeta
+            id={selected}
+            onChanged={() => void reload()}
+            onDeleted={() => {
+              closeSelected();
+              void reload();
+            }}
+          />
+        )}
       </Drawer>
     </div>
   );

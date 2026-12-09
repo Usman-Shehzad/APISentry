@@ -4,16 +4,24 @@ import { useState, type FormEvent } from "react";
 import { api, type HttpMethod } from "@/lib/api";
 import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
 
-const METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+export const METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
-export function EndpointForm({ apiId, onAdded }: { apiId: number; onAdded: () => void }) {
+/** Add-endpoint form, one column so it fits the slide-over drawer. */
+export function EndpointForm({
+  apiId,
+  onAdded,
+  onCancel,
+}: {
+  apiId: number;
+  onAdded: () => void;
+  onCancel: () => void;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
+    const f = new FormData(e.currentTarget);
     const auth = String(f.get("auth_required"));
     setBusy(true);
     setError(null);
@@ -23,17 +31,15 @@ export function EndpointForm({ apiId, onAdded }: { apiId: number; onAdded: () =>
         method: f.get("method") as HttpMethod,
         auth_required: auth === "unknown" ? null : auth === "yes",
       });
-      form.reset();
       onAdded();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to add endpoint");
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-[8rem_1fr_9rem_auto]">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Method">
         <select name="method" className={inputClass}>
           {METHODS.map((m) => (
@@ -42,20 +48,23 @@ export function EndpointForm({ apiId, onAdded }: { apiId: number; onAdded: () =>
         </select>
       </Field>
       <Field label="Path">
-        <input name="path" required className={inputClass} placeholder="/api/v1/users/{id}/orders" />
+        <input name="path" required className={`${inputClass} font-mono`} placeholder="/api/v1/users/{id}/orders" />
       </Field>
-      <Field label="Auth required">
+      <Field label="Does it require authentication?">
         <select name="auth_required" defaultValue="unknown" className={inputClass}>
-          <option value="unknown">unknown</option>
-          <option value="yes">yes</option>
-          <option value="no">no</option>
+          <option value="unknown">Unknown</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
         </select>
       </Field>
-      <button className={buttonClass} disabled={busy}>
-        Add
-      </button>
-      <div className="sm:col-span-4">
-        <ErrorText message={error} />
+      <ErrorText message={error} />
+      <div className="flex items-center justify-end gap-3 pt-2">
+        <button type="button" onClick={onCancel} className="rounded-lg px-3.5 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800/60">
+          Cancel
+        </button>
+        <button className={buttonClass} disabled={busy}>
+          {busy ? "Adding…" : "Add endpoint"}
+        </button>
       </div>
     </form>
   );

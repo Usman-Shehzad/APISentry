@@ -71,3 +71,31 @@ export function RoleBadge({ role }: { role: string }) {
     </span>
   );
 }
+
+const statusTones = { open: "medium", confirmed: "red", false_positive: "gray", fixed: "green" } as const;
+
+/** Finding triage status as a colored pill. */
+export function StatusBadge({ status }: { status: keyof typeof statusTones }) {
+  return <Badge tone={statusTones[status]}>{status.replace("_", " ")}</Badge>;
+}
+
+const methodTones: Record<string, string> = {
+  GET: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+  POST: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
+  PUT: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+  PATCH: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
+  DELETE: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300",
+};
+
+/** HTTP method as a fixed-width colored tag. */
+export function MethodBadge({ method }: { method: string }) {
+  return (
+    <span
+      className={`inline-block min-w-16 rounded-md px-2 py-0.5 text-center font-mono text-[11px] font-semibold ${
+        methodTones[method] ?? "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+      }`}
+    >
+      {method}
+    </span>
+  );
+}

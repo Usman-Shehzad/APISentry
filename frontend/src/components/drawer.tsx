@@ -10,12 +10,14 @@ export function Drawer({
   onClose,
   title,
   description,
+  size = "md",
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
+  size?: "md" | "lg";
   children: ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -50,7 +52,7 @@ export function Drawer({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-zinc-200 bg-surface shadow-2xl transition-transform duration-300 ease-out dark:border-zinc-800 ${
+        className={`absolute inset-y-0 right-0 flex w-full ${size === "lg" ? "max-w-2xl" : "max-w-md"} flex-col border-l border-zinc-200 bg-surface shadow-2xl transition-transform duration-300 ease-out dark:border-zinc-800 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >

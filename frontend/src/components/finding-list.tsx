@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { api, type FindingStatus, type Severity } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { Badge, ErrorText, inputClass } from "@/components/ui";
+import { Drawer } from "@/components/drawer";
+import { FindingDetail } from "@/components/finding-detail";
+import { SearchIcon } from "@/components/icons";
+import { Badge, ErrorText, inputClass, StatusBadge } from "@/components/ui";
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 const STATUSES: FindingStatus[] = ["open", "confirmed", "false_positive", "fixed"];
@@ -12,75 +14,153 @@ const STATUSES: FindingStatus[] = ["open", "confirmed", "false_positive", "fixed
 export function FindingList() {
   const [severity, setSeverity] = useState<Severity | "">("");
   const [status, setStatus] = useState<FindingStatus | "">("");
-  const { data, error, loading } = useFetch(
+  const [apiId, setApiId] = useState("");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<number | null>(null);
+  const closeDrawer = useCallback(() => setSelected(null), []);
+
+  const { data, error, loading, reload } = useFetch(
     () => api.listFindings({ severity, status }),
     `${severity}|${status}`,
   );
   const apis = useFetch(api.listApis);
-  const apiNames = new Map(apis.data?.map((a) => [a.id, a.name]));
+  const apiNames = useMemo(() => new Map(apis.data?.map((a) => [a.id, a.name])), [apis.data]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (data?.items ?? []).filter(
+      (f) =>
+        (!apiId || f.api_id === Number(apiId)) &&
+        (!q ||
+          f.title.toLowerCase().includes(q) ||
+          (f.path ?? "").toLowerCase().includes(q) ||
+          f.check_id.toLowerCase().includes(q)),
+    );
+  }, [data, apiId, query]);
+
+  const filtering = !!(severity || status || apiId || query);
+  const clear = () => {
+    setSeverity("");
+    setStatus("");
+    setApiId("");
+    setQuery("");
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
-        <select
-          aria-label="Severity"
-          className={`${inputClass} w-auto`}
-          value={severity}
-          onChange={(e) => setSeverity(e.target.value as Severity | "")}
-        >
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-56 flex-1 sm:max-w-sm">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search title, endpoint or check"
+            aria-label="Search findings"
+            className={`${inputClass} pl-9`}
+          />
+        </div>
+        <select aria-label="Severity" className={`${inputClass} w-auto`} value={severity} onChange={(e) => setSeverity(e.target.value as Severity | "")}>
           <option value="">All severities</option>
           {SEVERITIES.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
-        <select
-          aria-label="Status"
-          className={`${inputClass} w-auto`}
-          value={status}
-          onChange={(e) => setStatus(e.target.value as FindingStatus | "")}
-        >
+        <select aria-label="Status" className={`${inputClass} w-auto`} value={status} onChange={(e) => setStatus(e.target.value as FindingStatus | "")}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>
+              {s.replace("_", " ")}
+            </option>
           ))}
         </select>
-        {data && <span className="self-center text-sm text-zinc-500">{data.total} finding(s)</span>}
+        <select aria-label="API" className={`${inputClass} w-auto max-w-48`} value={apiId} onChange={(e) => setApiId(e.target.value)}>
+          <option value="">All APIs</option>
+          {apis.data?.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+        {filtering && (
+          <button onClick={clear} className="text-sm text-accent underline-offset-4 hover:underline">
+            Clear
+          </button>
+        )}
+        {data && (
+          <span className="ml-auto text-sm text-zinc-500">
+            {filtering ? `${rows.length} of ${data.total}` : data.total} finding{data.total === 1 ? "" : "s"}
+          </span>
+        )}
       </div>
+
       <ErrorText message={error} />
       {loading ? (
-        <p className="text-sm text-zinc-500">Loading…</p>
-      ) : !data?.items.length ? (
-        <p className="text-sm text-zinc-500">No findings.</p>
+        <div className="card h-40 animate-pulse" aria-busy />
+      ) : !rows.length ? (
+        <div className="card px-6 py-12 text-center text-sm text-zinc-500">
+          {data?.items.length ? (
+            <>
+              No findings match your search.{" "}
+              <button onClick={clear} className="text-accent underline-offset-4 hover:underline">
+                Clear filters
+              </button>
+            </>
+          ) : (
+            "No findings yet. Import a specification or run a test on an API to create some."
+          )}
+        </div>
       ) : (
-        <div className="card overflow-x-auto"><table className="w-full text-left text-sm">
-          <thead className="text-zinc-500">
-            <tr>
-              <th className="py-2">Severity</th>
-              <th>Finding</th>
-              <th>Endpoint</th>
-              <th>API</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((f) => (
-              <tr key={f.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                <td className="py-2">
-                  <Badge tone={f.severity}>{f.severity}</Badge>
-                </td>
-                <td>
-                  <Link href={`/findings/${f.id}`} className="font-medium underline">
-                    {f.title}
-                  </Link>
-                </td>
-                <td className="font-mono text-xs">{f.method && f.path ? `${f.method} ${f.path}` : "—"}</td>
-                <td>{apiNames.get(f.api_id) ?? f.api_id}</td>
-                <td>{f.status.replace("_", " ")}</td>
+        <div className="card overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-zinc-500">
+              <tr>
+                <th>Severity</th>
+                <th>Finding</th>
+                <th>Endpoint</th>
+                <th>API</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table></div>
+            </thead>
+            <tbody>
+              {rows.map((f) => (
+                <tr
+                  key={f.id}
+                  onClick={() => setSelected(f.id)}
+                  className="cursor-pointer border-t border-zinc-200 dark:border-zinc-800"
+                >
+                  <td>
+                    <Badge tone={f.severity}>{f.severity}</Badge>
+                  </td>
+                  <td className="max-w-xl">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelected(f.id);
+                      }}
+                      className="text-left font-medium underline-offset-4 hover:text-accent hover:underline"
+                    >
+                      {f.title}
+                    </button>
+                  </td>
+                  <td className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{f.method && f.path ? `${f.method} ${f.path}` : "—"}</td>
+                  <td className="text-zinc-600 dark:text-zinc-400">{apiNames.get(f.api_id) ?? f.api_id}</td>
+                  <td>
+                    <StatusBadge status={f.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
+      {data && data.total > data.items.length && (
+        <p className="text-xs text-zinc-500">Showing the first {data.items.length} of {data.total}. Narrow the filters to see the rest.</p>
+      )}
+
+      <Drawer open={selected !== null} onClose={closeDrawer} title="Finding details" size="lg">
+        {selected !== null && <FindingDetail id={selected} compact onChanged={() => void reload()} />}
+      </Drawer>
     </div>
   );
 }
