@@ -8,9 +8,9 @@ import { AuthLayout } from "@/components/auth-layout";
 import { Logo } from "@/components/logo";
 import { useOrg } from "@/components/org-provider";
 import { roleAtLeast } from "@/lib/api";
+import { RoleBadge } from "@/components/ui";
 import {
   BugIcon,
-  ChevronDownIcon,
   HistoryIcon,
   CloseIcon,
   CollapseIcon,
@@ -111,8 +111,9 @@ function SidebarContent({
 
 /** Avatar + name/e-mail + sign-out, as a dropdown. Lives in the top bar, not the sidebar, so it
  * stays reachable even when the sidebar is collapsed to icons. */
-function ProfileMenu({ compact = false }: { compact?: boolean }) {
+function ProfileMenu() {
   const { user, logout } = useAuth();
+  const { current } = useOrg();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const initial = (user?.full_name || user?.email || "?").charAt(0).toUpperCase();
@@ -138,26 +139,26 @@ function ProfileMenu({ compact = false }: { compact?: boolean }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-xl py-1 pr-2 pl-1 transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
+        aria-label="Account menu"
+        title="Account"
+        className="grid size-9 place-items-center rounded-full bg-linear-to-br from-accent to-accent-2 text-sm font-semibold text-white shadow-sm ring-2 ring-transparent transition hover:ring-accent/40 aria-expanded:ring-accent/60"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-linear-to-br from-accent to-accent-2 text-xs font-semibold text-white">
-          {initial}
-        </span>
-        {!compact && (
-          <span className="hidden min-w-0 text-left text-sm leading-tight sm:block">
-            <span className="block max-w-36 truncate font-medium">{user.full_name || "Account"}</span>
-          </span>
-        )}
-        <ChevronDownIcon className={`size-4 text-zinc-400 transition ${open ? "rotate-180" : ""}`} />
+        {initial}
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute top-full left-0 z-30 mt-2 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-surface py-1 text-sm shadow-lg dark:border-zinc-800"
+          className="absolute top-full right-0 z-30 mt-2 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-surface py-1 text-sm shadow-lg dark:border-zinc-800"
         >
           <div className="border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
             <p className="truncate font-medium">{user.full_name || "Account"}</p>
             <p className="truncate text-xs text-zinc-500">{user.email}</p>
+            {current && (
+              <p className="mt-2 flex items-center gap-2 text-xs text-zinc-500">
+                <RoleBadge role={current.role} />
+                <span className="truncate">in {current.name}</span>
+              </p>
+            )}
           </div>
           <Link
             href="/account"
@@ -294,9 +295,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Logo className="text-base" />
           </div>
           {/* Top-left on desktop (the sidebar has no room for it once collapsed to icons). */}
-          <ProfileMenu />
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-2">
             <FullscreenButton />
+            <ProfileMenu />
           </div>
         </header>
         <main className="w-full flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>

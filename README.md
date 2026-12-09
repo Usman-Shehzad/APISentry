@@ -51,6 +51,11 @@ Then run `alembic upgrade head`. On startup the backend creates a default platfo
 (`SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD`, default `admin@example.com` / `Admin@12345678` in dev). Change them before deploying: outside dev the default password is rejected. Existing accounts are never overwritten. Set `DATABASE_URL` in `backend/.env` to point elsewhere. The test suite
 always uses an in-memory SQLite database, so tests need no server.
 
+## Try it on a sample API
+
+[docs/sample-api.md](docs/sample-api.md) walks through registering the OWASP crAPI lab, with its OpenAPI spec in
+`docs/samples/`, and lists the findings each module should produce.
+
 ## Running the whole stack with Docker
 
 No local Python or Node setup needed — this builds Postgres, the backend and the frontend and wires

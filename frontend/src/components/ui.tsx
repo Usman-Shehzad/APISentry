@@ -55,3 +55,19 @@ export function PageHeader({
     </div>
   );
 }
+
+const roleTones: Record<string, string> = {
+  owner: "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-300",
+  admin: "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300",
+  analyst: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
+  viewer: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+};
+
+/** Organization role as a colored pill. */
+export function RoleBadge({ role }: { role: string }) {
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${roleTones[role] ?? roleTones.viewer}`}>
+      {role}
+    </span>
+  );
+}
