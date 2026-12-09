@@ -64,6 +64,10 @@ docker compose up -d --build
 - Backend (OpenAPI docs): http://localhost:7001/docs
 - Sign in with the default superadmin: `admin@example.com` / `Admin@12345678`
 
+The frontend proxies `/api/*` to the backend using a URL that Next.js bakes in **at build time**
+(`BACKEND_URL` build arg, default `http://backend:7001`, the compose service name). If you ever change it, rebuild
+the frontend image: `docker compose up -d --build frontend`.
+
 The first build downloads base images and installs dependencies, so it takes a few minutes; later
 runs are fast. The backend container runs `alembic upgrade head` automatically every time it starts,
 so the schema is always current. Logs: `docker compose logs -f backend frontend`. Stop everything

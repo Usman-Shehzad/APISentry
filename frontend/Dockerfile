@@ -4,16 +4,23 @@ ARG PNPM_VERSION=12.25.1
 
 FROM node:22-slim AS deps
 WORKDIR /app
+ARG PNPM_VERSION
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM node:22-slim AS build
 WORKDIR /app
+ARG PNPM_VERSION
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js resolves the `/api/*` proxy rewrite (next.config.ts) at BUILD time and bakes the destination
+# into the image. A runtime environment variable is ignored, so it must be an ARG here. The default is
+# the backend service name on the compose network; override with `--build-arg BACKEND_URL=...`.
+ARG BACKEND_URL=http://backend:7001
+ENV BACKEND_URL=${BACKEND_URL} \
+    NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
 FROM node:22-slim AS run

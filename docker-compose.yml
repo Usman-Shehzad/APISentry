@@ -43,9 +43,12 @@ services:
       retries: 10
 
   frontend:
-    build: ./frontend
-    environment:
-      BACKEND_URL: http://backend:7001
+    build:
+      context: ./frontend
+      args:
+        # Baked into the image at build time (Next.js resolves rewrites during `next build`, so a runtime
+        # `environment:` value would be silently ignored). Changing this needs `docker compose build frontend`.
+        BACKEND_URL: http://backend:7001
     depends_on:
       backend:
         condition: service_healthy
