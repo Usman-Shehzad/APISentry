@@ -45,7 +45,7 @@ function SidebarContent({
   const { current } = useOrg();
 
   return (
-    <div className="flex h-full flex-col gap-6 p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
       <Logo className={`pt-1 ${collapsed ? "justify-center px-0" : "px-2"}`} iconOnly={collapsed} />
 
       <nav className="flex flex-col gap-1">
@@ -273,19 +273,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       {/* Desktop sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-20 hidden border-r border-zinc-200 bg-surface/80 backdrop-blur-md transition-[width] duration-200 lg:block dark:border-zinc-800 ${
+        className={`fixed inset-y-0 left-0 z-20 hidden border-r border-zinc-200 bg-surface/80 backdrop-blur-md transition-[width] duration-200 lg:flex lg:flex-col dark:border-zinc-800 ${
           sidebar.collapsed ? "w-18" : "w-64"
         }`}
       >
         <SidebarContent onNavigate={() => {}} collapsed={sidebar.collapsed} />
-        <button
-          onClick={sidebar.toggle}
-          aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute top-6 -right-3 grid size-6 place-items-center rounded-full border border-zinc-200 bg-surface text-zinc-500 shadow-sm transition hover:text-foreground dark:border-zinc-700"
-        >
-          {sidebar.collapsed ? <ExpandSidebarIcon className="size-3.5" /> : <CollapseSidebarIcon className="size-3.5" />}
-        </button>
+        {/* Collapse / expand lives at the bottom of the sidebar */}
+        <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
+          <button
+            onClick={sidebar.toggle}
+            aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60 ${
+              sidebar.collapsed ? "justify-center px-0" : "px-3"
+            }`}
+          >
+            {sidebar.collapsed ? <ExpandSidebarIcon className="size-5" /> : <CollapseSidebarIcon className="size-5" />}
+            {!sidebar.collapsed && "Collapse"}
+          </button>
+        </div>
       </aside>
 
       {/* Mobile drawer */}
@@ -295,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={`absolute inset-0 bg-black/50 transition-opacity ${open ? "opacity-100" : "opacity-0"}`}
         />
         <aside
-          className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-zinc-200 bg-surface transition-transform dark:border-zinc-800 ${
+          className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-surface transition-transform dark:border-zinc-800 ${
             open ? "translate-x-0" : "-translate-x-full"
           }`}
         >
