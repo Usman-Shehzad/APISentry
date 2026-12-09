@@ -53,6 +53,9 @@ always uses an in-memory SQLite database, so tests need no server.
 
 ## Try it on a sample API
 
+[docs/test-targets.md](docs/test-targets.md) lists live public demo APIs and other open-source vulnerable apps to try, with the
+results APISentry produced on them.
+
 [docs/sample-api.md](docs/sample-api.md) walks through registering the OWASP crAPI lab, with its OpenAPI spec in
 `docs/samples/`, and lists the findings each module should produce.
 
