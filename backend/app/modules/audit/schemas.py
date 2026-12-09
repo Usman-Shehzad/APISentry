@@ -19,3 +19,16 @@ class AuditEntry(BaseModel):
 class AuditPage(BaseModel):
     items: list[AuditEntry]
     total: int
+
+
+class DailyCount(BaseModel):
+    date: str  # YYYY-MM-DD, UTC
+    count: int
+
+
+class ActivitySummary(BaseModel):
+    days: int
+    total: int
+    daily: list[DailyCount]  # one entry per day, zero-filled
+    by_category: dict[str, int]
+    last_action_at: datetime | None
