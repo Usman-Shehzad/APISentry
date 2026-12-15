@@ -71,6 +71,24 @@ export interface AnalysisSummary {
   by_severity: Record<string, number>;
 }
 
+export interface ScanModuleResult {
+  module: string;
+  status: "ok" | "skipped" | "failed";
+  message: string | null;
+  summary: Record<string, number> | null;
+}
+
+export interface ScanRun {
+  id: number;
+  api_id: number;
+  status: "completed" | "partial" | "failed";
+  results: ScanModuleResult[];
+  findings_created: number;
+  findings_resolved: number;
+  started_at: string;
+  finished_at: string | null;
+}
+
 export interface TestIdentity {
   id: number;
   api_id: number;
@@ -413,6 +431,8 @@ export const api = {
     request<ObjectRef>(`/apis/${apiId}/object-refs`, json("POST", body)),
   deleteObjectRef: (apiId: number, id: number) => request<void>(`/apis/${apiId}/object-refs/${id}`, { method: "DELETE" }),
   runBolaTest: (apiId: number) => request<BolaRunSummary>(`/apis/${apiId}/bola-test`, { method: "POST" }),
+  launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
+  listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),
   importSpecUrl: (apiId: number, url: string) =>
     request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),

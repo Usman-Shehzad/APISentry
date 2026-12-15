@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { AuthTest } from "@/components/auth-test";
 import { BolaPanel } from "@/components/bola-panel";
+import { ScanPanel } from "@/components/scan-panel";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Drawer } from "@/components/drawer";
 import { EndpointForm, METHODS } from "@/components/endpoint-form";
@@ -143,6 +144,9 @@ export function ApiDetail({ id }: { id: number }) {
           <TabsTrigger value="bola" className="h-10 flex-none px-4">
             BOLA
           </TabsTrigger>
+          <TabsTrigger value="scan" className="h-10 flex-none px-4">
+            Scan
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="endpoints" className="flex flex-col gap-4">
@@ -276,6 +280,10 @@ export function ApiDetail({ id }: { id: number }) {
 
         <TabsContent value="bola">
           <BolaPanel apiId={id} authorized={a.authorized} canWrite={canWrite} />
+        </TabsContent>
+
+        <TabsContent value="scan">
+          <ScanPanel apiId={id} authorized={a.authorized} canWrite={canWrite} />
         </TabsContent>
       </Tabs>
 
