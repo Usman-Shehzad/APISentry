@@ -30,3 +30,15 @@ class ScanRunRead(BaseModel):
     findings_resolved: int
     started_at: datetime
     finished_at: datetime | None
+
+
+class ScanRunWithApi(ScanRunRead):
+    api_name: str
+
+
+class RetestResult(BaseModel):
+    finding_id: int
+    module: str
+    status_before: str
+    status_after: str
+    scan_run: ScanRunRead

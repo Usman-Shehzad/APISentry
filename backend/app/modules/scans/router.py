@@ -42,3 +42,46 @@ def get_scan(run_id: int, api: ApiDep, _: OrgMember, db: DbSession):
     if run is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Scan run not found")
     return run
+
+
+from app.modules.findings import service as findings
+from app.modules.inventory import service as inventory
+from app.modules.scans.schemas import RetestResult, ScanRunWithApi
+
+org_router = APIRouter(prefix="/scans", tags=["scans"])
+retest_router = APIRouter(prefix="/findings", tags=["scans"])
+
+
+@org_router.get("/recent", response_model=list[ScanRunWithApi])
+def recent_scans(member: OrgMember, db: DbSession, limit: Annotated[int, Query(ge=1, le=50)] = 10):
+    """Latest scan runs across every API in the organization."""
+    return [
+        ScanRunWithApi(**ScanRunRead.model_validate(run).model_dump(), api_name=name)
+        for run, name in service.list_recent(db, member.organization_id, limit)
+    ]
+
+
+@retest_router.post("/{finding_id}/retest", response_model=RetestResult)
+def retest_finding(finding_id: int, member: AnalystMember, db: DbSession, client: HttpClient):
+    """Re-run the engine that produced this finding and report whether it still reproduces."""
+    finding = findings.get_finding(db, member.organization_id, finding_id)
+    if finding is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
+    api = inventory.get_api(db, member.organization_id, finding.api_id)
+    if api is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "API not found")
+    try:
+        before, run = service.retest_finding(db, api, finding, client, member.user_id)
+    except service.NotRetestableError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "This finding cannot be retested automatically (JWT findings need a fresh token: use the JWT analyzer)",
+        ) from None
+    audit.record(
+        db, member.organization_id, member.user_id, Action.FINDING_RETESTED, target_type="finding",
+        target_id=finding.id, target_label=finding.title, details={"from": before, "to": finding.status},
+    )  # fmt: skip
+    return RetestResult(
+        finding_id=finding.id, module=service.module_for(finding) or "", status_before=before,
+        status_after=finding.status, scan_run=ScanRunRead.model_validate(run),
+    )  # fmt: skip

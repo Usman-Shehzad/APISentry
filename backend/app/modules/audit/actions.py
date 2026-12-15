@@ -20,6 +20,7 @@ class Action:
     OBJECTREF_DELETED = "objectref.deleted"
     BOLA_TEST_RUN = "bola.run"
     SCAN_LAUNCHED = "scan.launched"
+    FINDING_RETESTED = "finding.retested"
     FINDING_STATUS_CHANGED = "finding.status_changed"
     ORG_CREATED = "org.created"
     ORG_RENAMED = "org.renamed"

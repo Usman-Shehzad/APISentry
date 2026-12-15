@@ -101,3 +101,42 @@ def list_runs(db: Session, api: Api, limit: int) -> list[ScanRun]:
 
 def get_run(db: Session, api: Api, run_id: int) -> ScanRun | None:
     return db.scalar(select(ScanRun).where(ScanRun.id == run_id, ScanRun.api_id == api.id))
+
+
+# --- Retest one finding / recent runs across the organization -------------------------------------
+
+from app.modules.findings.models import Finding
+
+# Which scan module produced a finding, from its check_id prefix. JWT findings need a fresh token
+# from the user, so they cannot be retested automatically.
+_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola"}
+
+
+class NotRetestableError(Exception):
+    pass
+
+
+def module_for(finding: Finding) -> str | None:
+    return _MODULE_FOR_PREFIX.get(finding.check_id.split(".", 1)[0])
+
+
+def retest_finding(db: Session, api: Api, finding: Finding, client: httpx.Client, launched_by: int | None) -> tuple[str, ScanRun]:
+    """Re-run the engine that produced the finding. Returns (status before, scan run)."""
+    module = module_for(finding)
+    if module is None:
+        raise NotRetestableError
+    before = finding.status
+    run = run_scan(db, api, client, [module], launched_by)
+    db.refresh(finding)
+    return before, run
+
+
+def list_recent(db: Session, org_id: int, limit: int) -> list[tuple[ScanRun, str]]:
+    rows = db.execute(
+        select(ScanRun, Api.name)
+        .join(Api, Api.id == ScanRun.api_id)
+        .where(ScanRun.organization_id == org_id)
+        .order_by(ScanRun.id.desc())
+        .limit(limit)
+    ).all()
+    return [(run, name) for run, name in rows]
