@@ -34,3 +34,27 @@ class TestIdentity(Base):
     note: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)
+
+
+class ObjectRef(Base):
+    """A concrete resource that belongs to one test identity, e.g. "User A owns GET /vehicle/abc".
+
+    The BOLA engine fetches it as its owner (baseline), then as every other identity (attack), and
+    flags it when another identity receives the owner's data. GET/HEAD only: never mutates.
+    """
+
+    __test__ = False
+    __tablename__ = "object_refs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    api_id: Mapped[int] = mapped_column(ForeignKey("apis.id", ondelete="CASCADE"), index=True)
+    owner_identity_id: Mapped[int] = mapped_column(
+        ForeignKey("test_identities.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(10), default="GET")
+    path: Mapped[str] = mapped_column(String(1000))  # concrete, e.g. /vehicle/abc/location
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

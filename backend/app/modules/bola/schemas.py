@@ -33,3 +33,32 @@ class TestIdentityRead(BaseModel):
     note: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class ObjectRefCreate(BaseModel):
+    owner_identity_id: int
+    label: str = Field(min_length=1, max_length=120)
+    path: str = Field(min_length=1, max_length=1000)
+    method: str = Field(default="GET", pattern="^(GET|HEAD)$")
+
+
+class ObjectRefRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    api_id: int
+    owner_identity_id: int
+    label: str
+    method: str
+    path: str
+    created_at: datetime
+
+
+class BolaRunSummary(BaseModel):
+    tested_objects: int  # objects whose owner could fetch them (baseline established)
+    comparisons: int  # owner-object × other-identity requests made
+    no_baseline: int  # objects the owner itself could not fetch (skipped)
+    unreachable: int
+    findings: int
+    created: int
+    resolved: int
