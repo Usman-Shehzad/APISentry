@@ -10,6 +10,10 @@ import { useOrg } from "@/components/org-provider";
 import { roleAtLeast } from "@/lib/api";
 import { RoleBadge } from "@/components/ui";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { IconAction } from "@/components/icon-action";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +49,47 @@ const NAV = [
   { href: "/audit", label: "Audit Log", icon: HistoryIcon, minRole: "admin" as const },
 ];
 
+/** One sidebar link; icon-only (with a tooltip) when the sidebar is collapsed. */
+function NavItem({
+  href,
+  label,
+  icon: Icon,
+  active,
+  collapsed,
+  onNavigate,
+}: {
+  href: string;
+  label: string;
+  icon: (p: { className?: string }) => ReactNode;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate: () => void;
+}) {
+  const link = (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex items-center gap-3 rounded-xl py-2.5 text-sm transition",
+        collapsed ? "justify-center px-0" : "px-3",
+        active ? "bg-brand/12 font-medium text-brand dark:text-indigo-300" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      {active && <span className="absolute inset-y-2 left-0 w-1 rounded-full bg-brand" />}
+      <Icon className="size-5 shrink-0" />
+      {!collapsed && label}
+    </Link>
+  );
+  if (!collapsed) return link;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function SidebarContent({
   onNavigate,
   collapsed = false,
@@ -60,29 +105,17 @@ function SidebarContent({
       <Logo className={`pt-1 ${collapsed ? "justify-center px-0" : "px-2"}`} iconOnly={collapsed} />
 
       <nav className="flex flex-col gap-1">
-        {NAV.filter((n) => !n.minRole || (current && roleAtLeast(current.role, n.minRole))).map(({ href, label, icon: Icon, exact }) => {
-          const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onNavigate}
-              title={collapsed ? label : undefined}
-              aria-current={active ? "page" : undefined}
-              className={`group relative flex items-center gap-3 rounded-xl py-2.5 text-sm transition ${
-                collapsed ? "justify-center px-0" : "px-3"
-              } ${
-                active
-                  ? "bg-brand/12 font-medium text-brand dark:text-indigo-300"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60"
-              }`}
-            >
-              {active && <span className="absolute inset-y-2 left-0 w-1 rounded-full bg-brand" />}
-              <Icon className="size-5 shrink-0" />
-              {!collapsed && label}
-            </Link>
-          );
-        })}
+        {NAV.filter((n) => !n.minRole || (current && roleAtLeast(current.role, n.minRole))).map(({ href, label, icon, exact }) => (
+          <NavItem
+            key={href}
+            href={href}
+            label={label}
+            icon={icon}
+            collapsed={collapsed}
+            active={exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)}
+            onNavigate={onNavigate}
+          />
+        ))}
       </nav>
 
     </div>
@@ -172,13 +205,12 @@ function BackButton() {
   if (pathname === "/") return null;
   const parent = pathname.split("/").slice(0, -1).join("/") || "/";
   return (
-    <Link
-      href={parent}
-      className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60"
-    >
-      <ArrowLeftIcon className="size-4" />
-      <span>{PARENT_LABELS[parent] ?? "Back"}</span>
-    </Link>
+    <Button asChild variant="ghost" className="text-muted-foreground">
+      <Link href={parent}>
+        <ArrowLeftIcon className="size-4" />
+        {PARENT_LABELS[parent] ?? "Back"}
+      </Link>
+    </Button>
   );
 }
 
@@ -200,14 +232,27 @@ function FullscreenButton() {
   }
 
   return (
-    <button
-      onClick={() => void toggle()}
-      aria-label={full ? "Exit full screen" : "Enter full screen"}
-      title={full ? "Exit full screen" : "Full screen"}
-      className="grid size-9 place-items-center rounded-xl text-zinc-600 transition hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60"
-    >
+    <IconAction label={full ? "Exit full screen" : "Full screen"} onClick={() => void toggle()} className="size-9">
       {full ? <CollapseIcon className="size-5" /> : <ExpandIcon className="size-5" />}
-    </button>
+    </IconAction>
+  );
+}
+
+/** Collapse / expand control at the bottom of the sidebar. */
+function SidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const button = (
+    <Button variant="ghost" onClick={onToggle} aria-label={label} className={cn("h-10 w-full text-muted-foreground", collapsed ? "justify-center px-0" : "justify-start gap-3 px-3")}>
+      {collapsed ? <ExpandSidebarIcon className="size-5" /> : <CollapseSidebarIcon className="size-5" />}
+      {!collapsed && "Collapse"}
+    </Button>
+  );
+  if (!collapsed) return button;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -257,18 +302,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <SidebarContent onNavigate={() => {}} collapsed={sidebar.collapsed} />
         {/* Collapse / expand lives at the bottom of the sidebar */}
-        <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-          <button
-            onClick={sidebar.toggle}
-            aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60 ${
-              sidebar.collapsed ? "justify-center px-0" : "px-3"
-            }`}
-          >
-            {sidebar.collapsed ? <ExpandSidebarIcon className="size-5" /> : <CollapseSidebarIcon className="size-5" />}
-            {!sidebar.collapsed && "Collapse"}
-          </button>
+        <div className="border-t p-3">
+          <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.toggle} />
         </div>
       </aside>
 
@@ -289,13 +324,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className={`flex min-h-screen flex-col transition-[padding] duration-200 ${sidebar.collapsed ? "lg:pl-18" : "lg:pl-64"}`}>
         <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-zinc-200/70 bg-background/70 px-4 py-2.5 backdrop-blur-md sm:px-8 dark:border-zinc-800/70">
-          <button
-            onClick={() => setOpen((o) => !o)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            className="grid size-9 place-items-center rounded-xl text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-zinc-800/60"
-          >
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
             {open ? <CloseIcon className="size-5" /> : <MenuIcon className="size-5" />}
-          </button>
+          </Button>
           <div className="lg:hidden">
             <Logo className="text-base" />
           </div>

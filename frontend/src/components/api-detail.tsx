@@ -15,14 +15,13 @@ import { PlusIcon, SearchIcon, TrashIcon } from "@/components/icons";
 import { JwtAnalyzer } from "@/components/jwt-analyzer";
 import { usePermissions } from "@/components/org-provider";
 import { SpecImport } from "@/components/spec-import";
-import { Badge, ErrorText, MethodBadge } from "@/components/ui";
+import { Badge, ErrorText, MethodBadge, TableCard, tdClass, thClass } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-const th = "h-11 px-4 text-xs font-medium tracking-wider text-muted-foreground uppercase";
 
 export function ApiDetail({ id }: { id: number }) {
   const router = useRouter();
@@ -75,7 +74,8 @@ export function ApiDetail({ id }: { id: number }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start gap-4 rounded-xl bg-card p-5 shadow-sm ring-1 ring-foreground/10">
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
           {a.name.charAt(0).toUpperCase()}
         </span>
@@ -123,7 +123,8 @@ export function ApiDetail({ id }: { id: number }) {
             </ConfirmAction>
           </div>
         )}
-      </div>
+        </CardContent>
+      </Card>
       <ErrorText message={actionError} />
 
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
@@ -208,35 +209,35 @@ export function ApiDetail({ id }: { id: number }) {
               </Button>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
+            <TableCard>
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className={th}>Method</TableHead>
-                    <TableHead className={th}>Path</TableHead>
-                    <TableHead className={th}>Auth</TableHead>
-                    <TableHead className={th}>Source</TableHead>
-                    <TableHead className={th}>Spec</TableHead>
-                    <TableHead className={th} />
+                    <TableHead className={thClass}>Method</TableHead>
+                    <TableHead className={thClass}>Path</TableHead>
+                    <TableHead className={thClass}>Auth</TableHead>
+                    <TableHead className={thClass}>Source</TableHead>
+                    <TableHead className={thClass}>Spec</TableHead>
+                    <TableHead className={thClass} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.map((ep) => (
                     <TableRow key={ep.id}>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className={tdClass}>
                         <MethodBadge method={ep.method} />
                       </TableCell>
-                      <TableCell className="px-4 py-3 font-mono text-xs">{ep.path}</TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className={`${tdClass} font-mono text-xs`}>{ep.path}</TableCell>
+                      <TableCell className={tdClass}>
                         <Badge tone={ep.auth_required === null ? "gray" : ep.auth_required ? "green" : "red"}>
                           {ep.auth_required === null ? "unknown" : ep.auth_required ? "secured" : "no auth"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-muted-foreground">{ep.source}</TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className={`${tdClass} text-muted-foreground`}>{ep.source}</TableCell>
+                      <TableCell className={tdClass}>
                         <Badge tone={ep.spec_status === "documented" ? "green" : "medium"}>{ep.spec_status}</Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className={`${tdClass} text-right`}>
                         {canWrite && (
                           <ConfirmAction
                             title="Remove this endpoint?"
@@ -254,7 +255,7 @@ export function ApiDetail({ id }: { id: number }) {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+          </TableCard>
           )}
         </TabsContent>
 

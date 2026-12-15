@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Badge as BadgeBase } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 
-/** Legacy class helpers for plain <input>/<select>/<button> elements that have not been moved to the shadcn
- * components yet. They resolve to the same look as the shadcn Input and Button. */
-export const inputClass = "input";
-export const buttonClass = buttonVariants();
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -137,4 +132,13 @@ export function Section({
       <CardContent className="p-5">{children}</CardContent>
     </Card>
   );
+}
+
+/** Shared table styling so every table in the app has the same header and cell spacing. */
+export const thClass = "h-11 px-4 text-xs font-medium tracking-wider text-muted-foreground uppercase";
+export const tdClass = "px-4 py-3";
+
+/** Card that frames a table (no padding, clips the corners). */
+export function TableCard({ children }: { children: ReactNode }) {
+  return <Card className="gap-0 overflow-hidden py-0 shadow-sm">{children}</Card>;
 }

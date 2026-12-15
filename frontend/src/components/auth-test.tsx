@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, type AuthTestSummary } from "@/lib/api";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, Section } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 
 export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: number; authorized: boolean; canWrite: boolean; onDone: () => void }) {
@@ -26,13 +26,11 @@ export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: numbe
   }
 
   return (
-    <section className="card flex flex-col gap-3 p-4">
-      <h2 className="font-medium">Authentication test</h2>
-      <p className="text-sm text-muted-foreground">
-        Calls each endpoint the spec marks as secured, using GET/HEAD only, with no token, a malformed token and a
-        forged expired token. Any success response is reported with its evidence. Data-changing endpoints are never
-        called.
-      </p>
+    <Section
+      title="Authentication test"
+      description="Calls each endpoint the spec marks as secured, using GET/HEAD only, with no token, a malformed token and a forged expired token. Any success response is reported with its evidence. Data-changing endpoints are never called."
+    >
+      <div className="flex flex-col gap-3">
       {!authorized && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
           Mark this API as authorized (admin) before testing: this sends real requests to it.
@@ -64,6 +62,7 @@ export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: numbe
           )}
         </div>
       )}
-    </section>
+      </div>
+    </Section>
   );
 }

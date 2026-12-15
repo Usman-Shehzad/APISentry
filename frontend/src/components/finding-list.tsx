@@ -8,7 +8,7 @@ import { FilterSelect } from "@/components/filter-select";
 import { FindingDetail } from "@/components/finding-detail";
 import { IconAction } from "@/components/icon-action";
 import { EyeIcon, SearchIcon } from "@/components/icons";
-import { Badge, ErrorText, StatusBadge } from "@/components/ui";
+import { Badge, ErrorText, StatusBadge, TableCard, tdClass, thClass } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,8 +16,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 const STATUSES: FindingStatus[] = ["open", "confirmed", "false_positive", "fixed"];
-const th = "h-11 px-4 text-xs font-medium tracking-wider text-muted-foreground uppercase";
-
 export function FindingList() {
   const [severity, setSeverity] = useState("");
   const [status, setStatus] = useState("");
@@ -108,31 +106,31 @@ export function FindingList() {
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
+        <TableCard>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className={th}>Severity</TableHead>
-                <TableHead className={th}>Finding</TableHead>
-                <TableHead className={th}>Endpoint</TableHead>
-                <TableHead className={th}>API</TableHead>
-                <TableHead className={th}>Status</TableHead>
-                <TableHead className={`${th} text-right`}>Actions</TableHead>
+                <TableHead className={thClass}>Severity</TableHead>
+                <TableHead className={thClass}>Finding</TableHead>
+                <TableHead className={thClass}>Endpoint</TableHead>
+                <TableHead className={thClass}>API</TableHead>
+                <TableHead className={thClass}>Status</TableHead>
+                <TableHead className={`${thClass} text-right`}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((f) => (
                 <TableRow key={f.id}>
-                  <TableCell className="px-4 py-3">
+                  <TableCell className={tdClass}>
                     <Badge tone={f.severity}>{f.severity}</Badge>
                   </TableCell>
-                  <TableCell className="max-w-xl px-4 py-3 font-medium whitespace-normal">{f.title}</TableCell>
-                  <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground">{f.method && f.path ? `${f.method} ${f.path}` : "—"}</TableCell>
-                  <TableCell className="px-4 py-3 text-muted-foreground">{apiNames.get(f.api_id) ?? f.api_id}</TableCell>
-                  <TableCell className="px-4 py-3">
+                  <TableCell className="max-w-xl TDPLACEHOLDER font-medium whitespace-normal">{f.title}</TableCell>
+                  <TableCell className={`${tdClass} font-mono text-xs text-muted-foreground`}>{f.method && f.path ? `${f.method} ${f.path}` : "—"}</TableCell>
+                  <TableCell className={`${tdClass} text-muted-foreground`}>{apiNames.get(f.api_id) ?? f.api_id}</TableCell>
+                  <TableCell className={tdClass}>
                     <StatusBadge status={f.status} />
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-right">
+                  <TableCell className={`${tdClass} text-right`}>
                     <IconAction label={`View details of finding: ${f.title}`} onClick={() => setSelected(f.id)}>
                       <EyeIcon className="size-[18px]" />
                     </IconAction>
@@ -141,7 +139,7 @@ export function FindingList() {
               ))}
             </TableBody>
           </Table>
-        </div>
+          </TableCard>
       )}
       {data && data.total > data.items.length && (
         <p className="text-xs text-muted-foreground">Showing the first {data.items.length} of {data.total}. Narrow the filters to see the rest.</p>

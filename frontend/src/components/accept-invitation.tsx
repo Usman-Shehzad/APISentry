@@ -7,7 +7,8 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { useOrg } from "@/components/org-provider";
 import { useFetch } from "@/lib/use-fetch";
-import { buttonClass, ErrorText } from "@/components/ui";
+import { ErrorText } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 
 export function AcceptInvitation() {
   const token = useSearchParams().get("token") ?? "";
@@ -51,9 +52,9 @@ export function AcceptInvitation() {
             <strong>{preview.data.role}</strong>.
           </p>
           <ErrorText message={error} />
-          <button className={buttonClass} onClick={accept} disabled={busy}>
+          <Button onClick={accept} disabled={busy}>
             {busy ? "Joining…" : "Accept invitation"}
-          </button>
+          </Button>
         </>
       )}
     </div>

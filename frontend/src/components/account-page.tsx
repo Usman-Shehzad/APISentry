@@ -9,6 +9,7 @@ import { CategoryBars, DailyBars } from "@/components/charts";
 import { useOrg } from "@/components/org-provider";
 import { ErrorText, Field, RoleBadge, Section } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -76,7 +77,8 @@ export function AccountPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="card flex flex-wrap items-center gap-4 p-5">
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-full bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
           {(user.full_name || user.email).charAt(0).toUpperCase()}
         </span>
@@ -94,7 +96,8 @@ export function AccountPage() {
             {user.is_superadmin && <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-xs font-medium text-violet-400">platform admin</span>}
           </p>
         </div>
-      </div>
+        </CardContent>
+      </Card>
 
       <div className="grid items-start gap-6 xl:grid-cols-3">
         <div className="flex flex-col gap-6 xl:col-span-2">

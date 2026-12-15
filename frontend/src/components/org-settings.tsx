@@ -6,9 +6,11 @@ import { api, ROLES, roleAtLeast, type InvitationCreated, type Member, type Role
 import { useAuth } from "@/components/auth-provider";
 import { ConfirmAction } from "@/components/confirm-action";
 import { useOrg } from "@/components/org-provider";
-import { ErrorText, Field, RoleBadge, Section } from "@/components/ui";
+import { ErrorText, Field, RoleBadge, Section, tdClass, thClass } from "@/components/ui";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFetch } from "@/lib/use-fetch";
@@ -94,7 +96,8 @@ export function OrgSettings() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-4 rounded-xl bg-card p-5 shadow-sm ring-1 ring-foreground/10">
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
           {current.name.charAt(0).toUpperCase()}
         </span>
@@ -109,7 +112,8 @@ export function OrgSettings() {
             <span>Created {new Date(current.created_at).toLocaleDateString()}</span>
           </p>
         </div>
-      </div>
+        </CardContent>
+      </Card>
 
       <ErrorText message={error} />
 
@@ -118,65 +122,82 @@ export function OrgSettings() {
         <div className="xl:col-span-2">
           <Section title="Members" description="Everyone with access to this organization's APIs and findings.">
             <ErrorText message={members.error} />
-            <ul className="-m-5 divide-y">
-              {members.data?.map((m) => (
-                <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                  <PersonAvatar name={m.full_name || m.email} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {m.full_name || m.email}
-                      {m.user_id === user.id && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">{m.email}</p>
-                  </div>
-                  {canEdit(m) ? (
-                    <Select
-                      value={m.role}
-                      onValueChange={(v) => void run(() => api.setMemberRole(orgId, m.user_id, v as Role), undefined, "Role updated")}
-                    >
-                      <SelectTrigger aria-label={`Role for ${m.email}`} className="w-32 capitalize">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {assignable.map((r) => (
-                          <SelectItem key={r} value={r} className="capitalize">
-                            {r}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <RoleBadge role={m.role} />
-                  )}
-                  <div className="w-16 text-right text-sm">
-                    {canEdit(m) && (
-                      <ConfirmAction
-                        title={`Remove ${m.email}?`}
-                        description={`They will lose access to ${current.name} immediately.`}
-                        confirmLabel="Remove"
-                        onConfirm={() => void run(() => api.removeMember(orgId, m.user_id), undefined, "Member removed")}
-                      >
-                        <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-                          Remove
-                        </Button>
-                      </ConfirmAction>
-                    )}
-                    {m.user_id === user.id && (
-                      <ConfirmAction
-                        title={`Leave ${current.name}?`}
-                        description="You will lose access to this organization's APIs and findings."
-                        confirmLabel="Leave"
-                        onConfirm={() => void run(() => api.removeMember(orgId, user.id), () => reload())}
-                      >
-                        <Button variant="ghost" size="sm">
-                          Leave
-                        </Button>
-                      </ConfirmAction>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="-m-5">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className={thClass}>Member</TableHead>
+                    <TableHead className={thClass}>Role</TableHead>
+                    <TableHead className={`${thClass} text-right`}>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {members.data?.map((m) => (
+                    <TableRow key={m.user_id}>
+                      <TableCell className={tdClass}>
+                        <div className="flex items-center gap-3">
+                          <PersonAvatar name={m.full_name || m.email} />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">
+                              {m.full_name || m.email}
+                              {m.user_id === user.id && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className={tdClass}>
+                        {canEdit(m) ? (
+                          <Select
+                            value={m.role}
+                            onValueChange={(v) => void run(() => api.setMemberRole(orgId, m.user_id, v as Role), undefined, "Role updated")}
+                          >
+                            <SelectTrigger aria-label={`Role for ${m.email}`} className="w-32 capitalize">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {assignable.map((r) => (
+                                <SelectItem key={r} value={r} className="capitalize">
+                                  {r}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <RoleBadge role={m.role} />
+                        )}
+                      </TableCell>
+                      <TableCell className={`${tdClass} text-right`}>
+                        {canEdit(m) && (
+                          <ConfirmAction
+                            title={`Remove ${m.email}?`}
+                            description={`They will lose access to ${current.name} immediately.`}
+                            confirmLabel="Remove"
+                            onConfirm={() => void run(() => api.removeMember(orgId, m.user_id), undefined, "Member removed")}
+                          >
+                            <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                              Remove
+                            </Button>
+                          </ConfirmAction>
+                        )}
+                        {m.user_id === user.id && (
+                          <ConfirmAction
+                            title={`Leave ${current.name}?`}
+                            description="You will lose access to this organization's APIs and findings."
+                            confirmLabel="Leave"
+                            onConfirm={() => void run(() => api.removeMember(orgId, user.id), () => reload())}
+                          >
+                            <Button variant="ghost" size="sm">
+                              Leave
+                            </Button>
+                          </ConfirmAction>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </Section>
         </div>
 
@@ -236,29 +257,41 @@ export function OrgSettings() {
               {!!invitations.data?.length && (
                 <div className="mt-4">
                   <p className="mb-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">Pending</p>
-                  <ul className="divide-y">
-                    {invitations.data.map((i) => (
-                      <li key={i.id} className="flex items-center gap-3 py-2.5 text-sm">
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate">{i.email}</p>
-                          <p className="text-xs text-muted-foreground">Expires {new Date(i.expires_at).toLocaleDateString()}</p>
-                        </div>
-                        <RoleBadge role={i.role} />
-                        {(i.role !== "owner" || myRole === "owner") && (
-                          <ConfirmAction
-                            title={`Revoke the invitation for ${i.email}?`}
-                            description="The link they were given will stop working."
-                            confirmLabel="Revoke"
-                            onConfirm={() => void run(() => api.revokeInvitation(orgId, i.id), invitations.reload, "Invitation revoked")}
-                          >
-                            <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-                              Revoke
-                            </Button>
-                          </ConfirmAction>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="h-9 px-2 text-xs">Email</TableHead>
+                        <TableHead className="h-9 px-2 text-xs">Role</TableHead>
+                        <TableHead className="h-9 px-2 text-xs">Expires</TableHead>
+                        <TableHead className="h-9 px-2" />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {invitations.data.map((i) => (
+                        <TableRow key={i.id}>
+                          <TableCell className="max-w-40 truncate px-2 py-2.5">{i.email}</TableCell>
+                          <TableCell className="px-2 py-2.5">
+                            <RoleBadge role={i.role} />
+                          </TableCell>
+                          <TableCell className="px-2 py-2.5 text-xs text-muted-foreground">{new Date(i.expires_at).toLocaleDateString()}</TableCell>
+                          <TableCell className="px-2 py-2.5 text-right">
+                            {(i.role !== "owner" || myRole === "owner") && (
+                              <ConfirmAction
+                                title={`Revoke the invitation for ${i.email}?`}
+                                description="The link they were given will stop working."
+                                confirmLabel="Revoke"
+                                onConfirm={() => void run(() => api.revokeInvitation(orgId, i.id), invitations.reload, "Invitation revoked")}
+                              >
+                                <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                                  Revoke
+                                </Button>
+                              </ConfirmAction>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </Section>

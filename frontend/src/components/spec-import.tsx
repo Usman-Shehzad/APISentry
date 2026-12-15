@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, type AnalysisSummary, type ImportResult, type Severity } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { Badge, ErrorText } from "@/components/ui";
+import { Badge, ErrorText, Section } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -88,8 +88,8 @@ export function SpecImport({
   }
 
   return (
-    <section className="flex flex-col gap-3 card p-4">
-      <h2 className="font-medium">OpenAPI specification</h2>
+    <Section title="OpenAPI specification" description="Import a specification to build the endpoint inventory and run the static security checks.">
+      <div className="flex flex-col gap-3">
       {spec.data ? (
         <p className="text-sm text-muted-foreground">
           Current: <strong>{spec.data.title}</strong> v{spec.data.version}{" "}
@@ -185,6 +185,7 @@ export function SpecImport({
           </Link>
         </div>
       )}
-    </section>
+      </div>
+    </Section>
   );
 }

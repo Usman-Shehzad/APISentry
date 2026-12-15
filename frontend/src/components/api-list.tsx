@@ -11,13 +11,11 @@ import { FilterSelect } from "@/components/filter-select";
 import { IconAction } from "@/components/icon-action";
 import { EyeIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { usePermissions } from "@/components/org-provider";
-import { Badge, ErrorText } from "@/components/ui";
+import { Badge, ErrorText, TableCard, tdClass, thClass } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-const th = "h-11 px-4 text-xs font-medium tracking-wider text-muted-foreground uppercase";
 
 export function ApiList() {
   const { data, error, loading, reload } = useFetch(api.listApis);
@@ -122,31 +120,31 @@ export function ApiList() {
           </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
+        <TableCard>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className={th}>Name</TableHead>
-                <TableHead className={th}>Base URL</TableHead>
-                <TableHead className={th}>Env</TableHead>
-                <TableHead className={th}>Auth</TableHead>
-                <TableHead className={th}>Status</TableHead>
-                <TableHead className={`${th} text-right`}>Actions</TableHead>
+                <TableHead className={thClass}>Name</TableHead>
+                <TableHead className={thClass}>Base URL</TableHead>
+                <TableHead className={thClass}>Env</TableHead>
+                <TableHead className={thClass}>Auth</TableHead>
+                <TableHead className={thClass}>Status</TableHead>
+                <TableHead className={`${thClass} text-right`}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="px-4 py-3 font-medium">{a.name}</TableCell>
-                  <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground">{a.base_url}</TableCell>
-                  <TableCell className="px-4 py-3">
+                  <TableCell className={`${tdClass} font-medium`}>{a.name}</TableCell>
+                  <TableCell className={`${tdClass} font-mono text-xs text-muted-foreground`}>{a.base_url}</TableCell>
+                  <TableCell className={tdClass}>
                     <Badge tone="gray">{a.environment}</Badge>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-muted-foreground">{a.auth_type}</TableCell>
-                  <TableCell className="px-4 py-3">
+                  <TableCell className={`${tdClass} text-muted-foreground`}>{a.auth_type}</TableCell>
+                  <TableCell className={tdClass}>
                     <Badge tone={a.authorized ? "green" : "red"}>{a.authorized ? "authorized" : "not authorized"}</Badge>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-right">
+                  <TableCell className={`${tdClass} text-right`}>
                     <IconAction label={`View details of ${a.name}`} onClick={() => setSelected(a.id)}>
                       <EyeIcon className="size-[18px]" />
                     </IconAction>
@@ -155,7 +153,7 @@ export function ApiList() {
               ))}
             </TableBody>
           </Table>
-        </div>
+          </TableCard>
       )}
 
       <Drawer open={drawerOpen} onClose={closeDrawer} title="Register an API" description="Add an API to your inventory so it can be analyzed and tested.">

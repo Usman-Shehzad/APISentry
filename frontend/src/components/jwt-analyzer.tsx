@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api, type Endpoint, type JwtAnalysis, type Severity } from "@/lib/api";
 import { FilterSelect } from "@/components/filter-select";
-import { Badge, ErrorText } from "@/components/ui";
+import { Badge, ErrorText, Section } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -52,13 +52,11 @@ export function JwtAnalyzer({
 
   if (!canWrite) return null;
   return (
-    <section className="card flex flex-col gap-3 p-4">
-      <h2 className="font-medium">JWT analyzer</h2>
-      <p className="text-sm text-muted-foreground">
-        Paste a token issued by this API (use a disposable test account). It is checked offline for weak algorithms,
-        expiry and sensitive claims. Optionally pick a GET endpoint to also test whether the server rejects tampered
-        copies. The token is not stored.
-      </p>
+    <Section
+      title="JWT analyzer"
+      description="Paste a token issued by this API (use a disposable test account). It is checked offline for weak algorithms, expiry and sensitive claims. Optionally pick a GET endpoint to also test whether the server rejects tampered copies. The token is not stored."
+    >
+      <div className="flex flex-col gap-3">
       <Textarea
         value={token}
         onChange={(e) => setToken(e.target.value)}
@@ -128,6 +126,7 @@ export function JwtAnalyzer({
           {TAMPER_NOTE[result.tamper_status] && <p className="text-amber-700 dark:text-amber-400">{TAMPER_NOTE[result.tamper_status]}</p>}
         </div>
       )}
-    </section>
+      </div>
+    </Section>
   );
 }
