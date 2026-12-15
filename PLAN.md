@@ -32,6 +32,14 @@ Because tenancy touches every table, it is built **right after the findings foun
 5. ✅ Spec analyzer (writes findings: auth, TLS, sensitive data, BOLA candidates, unbounded inputs, error docs)
 6. ✅ Security lab (crAPI, `lab/`, see docs/lab.md)
 7. ✅ Authentication testing · 8. ✅ JWT analyzer · 9. ✅ BOLA · 10. ✅ Scan orchestration · 11. ▶ Dashboard polish → MVP
+12. Background scans (job queue, live progress)
+13. Scheduled scans + regression tracking
+14. Reports (HTML + PDF)
+15. Authorization matrix (function-level access, API5)
+16. Notifications (email, Slack, webhooks)
+17. Rate-limit testing (API4)
+18. Sensitive data in live responses (API3)
+19. Schema-based fuzzing (Schemathesis)
 
 ---
 
@@ -175,6 +183,79 @@ Static checks, no network traffic:
 ---
 
 ## 6. Post-MVP phases
+
+### Post-MVP module plan (current)
+
+Same working method as the MVP: each feature is backend → tests → frontend → commit, one module at a time.
+Every module that sends traffic keeps the existing safety rules: authorized APIs only, GET/HEAD unless stated,
+hard caps on volume, everything audited. Module 11 (dashboard polish, live crAPI run, tag `v0.1.0`) comes first.
+
+#### Module 12 — Background scans
+*Goal: scans run in a worker, not inside the web request, with live progress.*
+- 12.1 Redis + Celery worker added to `docker-compose.yml` and the dev setup (as planned for Phase 3)
+- 12.2 `ScanRun` gains `queued` / `running` states, per-module progress, `cancel_requested`
+- 12.3 Launch enqueues and returns immediately; the worker runs each module and updates progress
+- 12.4 Cancel a running scan; stuck-scan timeout; a worker restart never leaves a scan "running" forever
+- 12.5 UI: progress bar per module, auto-refresh, cancel button
+- **Done when:** launching a scan returns at once, progress updates live, and a killed worker leaves the scan marked failed.
+
+#### Module 13 — Scheduled scans + regression tracking
+*Goal: continuous testing.*
+- 13.1 `ScanSchedule` per API: frequency (daily / weekly / cron), modules, enabled flag, next run time
+- 13.2 Celery beat ticks every minute and enqueues due schedules (one run at a time per API)
+- 13.3 Regression diff stored on each run versus the previous one: **new**, **resolved**, **regressed** (was fixed, came back), **still open**
+- 13.4 Findings get a "first seen in run" / "regressed" marker; trend data per API
+- 13.5 UI: schedule editor on the Scan tab, run-to-run diff view, trend chart (open findings over time) on the Overview
+- **Done when:** a weekly schedule runs on its own and the second run correctly lists what is new, resolved and regressed.
+
+#### Module 14 — Reports (HTML + PDF)
+*Goal: something to hand to management or auditors.*
+- 14.1 Report builder: per API or whole organization, chosen time range or a specific scan run
+- 14.2 Executive summary (risk score, counts by severity, trend) + technical section grouped by **OWASP API Top 10** with evidence (already redacted)
+- 14.3 HTML via Jinja2 templates; PDF via WeasyPrint (added to the backend Docker image)
+- 14.4 Stored reports with download links; audited; viewers may download, analysts may generate
+- 14.5 UI: Reports page (generate, list, download)
+- **Done when:** a PDF for crAPI lists the BOLA and auth findings under API1 / API2 with their evidence.
+
+#### Module 15 — Authorization matrix (function-level access, API5)
+*Goal: can a normal user call admin-only functions?*
+- 15.1 Test identities get a **role** (e.g. `admin`, `user`); endpoints get an **expected minimum role** (set by hand or suggested from paths like `/admin/*`)
+- 15.2 Engine calls each endpoint as each identity and builds an allow / deny **matrix**
+- 15.3 Finding when a lower role gets 2xx on an endpoint marked for a higher role (OWASP **API5**); verdict tiers like BOLA
+- 15.4 GET/HEAD only by default; mutating methods only with an explicit per-API opt-in, intended for lab targets
+- 15.5 UI: matrix view (endpoints × identities, green/red cells), role assignment; added as a scan module
+- **Done when:** on crAPI, a regular user reaching an admin-only endpoint is flagged with both identities' evidence.
+
+#### Module 16 — Notifications
+*Goal: alert the team instead of watching the dashboard.*
+- 16.1 Channels per organization: **email** (SMTP), **Slack** incoming webhook, generic **webhook** (HMAC-signed payload)
+- 16.2 Rules: severity threshold, which APIs, events (new finding, regression, scan failed)
+- 16.3 Sent after a scan finishes, as a background job, with retries; SSRF guard on webhook URLs; secrets stored encrypted
+- 16.4 UI: Notifications settings (admin+), "send test" button, delivery log
+- **Done when:** a scheduled scan that finds a new critical finding posts one Slack message and one email.
+
+#### Module 17 — Rate-limit testing (API4)
+*Goal: check that the API throttles callers.*
+- 17.1 Pick one safe GET endpoint (optionally as a test identity); send a short, **hard-capped** burst (e.g. 30 requests over ~5 s, configurable but never above a fixed maximum)
+- 17.2 Pass when a 429 / `Retry-After` / rate-limit headers appear; finding when all succeed (OWASP **API4**)
+- 17.3 Stops early on 429 or errors; added as a scan module (off by default)
+- **Done when:** a mock without throttling is flagged and one with a 429 after N requests passes.
+
+#### Module 18 — Sensitive data in live responses (API3)
+*Goal: find secrets and personal data the API really returns, not just what the spec declares.*
+- 18.1 Detectors: JWTs, API keys / cloud keys, private keys, card numbers (Luhn-checked), emails, phone numbers, password-like fields
+- 18.2 Scans responses already captured by the auth / BOLA engines plus a capped crawl of safe GET endpoints as a test identity
+- 18.3 Finding per endpoint with the field names and data types found; **values are masked** in evidence
+- 18.4 Added as a scan module
+- **Done when:** a crAPI response that leaks another user's email and phone is reported with masked evidence.
+
+#### Module 19 — Schema-based fuzzing (Schemathesis)
+*Goal: generate many inputs from the OpenAPI spec to find crashes and validation gaps.*
+- 19.1 Run Schemathesis as a library against the stored spec and the authorized base URL
+- 19.2 **Read-only by default** (GET/HEAD); capped examples per operation and total time budget
+- 19.3 Findings for 5xx responses and responses that violate the documented schema, with the failing request as evidence
+- 19.4 Added as a scan module (off by default)
+- **Done when:** a mock endpoint that returns 500 on an edge-case input is reported with a reproducible request.
 
 ### Phase 3 — Advanced testing
 - Rate-limit testing (controlled, capped bursts)
