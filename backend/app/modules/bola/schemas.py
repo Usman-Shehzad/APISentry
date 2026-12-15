@@ -1,0 +1,35 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TestIdentityCreate(BaseModel):
+    label: str = Field(min_length=1, max_length=60)
+    secret: str = Field(min_length=1, max_length=4096)  # the token/credential; write-only
+    header_name: str = Field(default="Authorization", max_length=60)
+    token_prefix: str = Field(default="Bearer ", max_length=40)
+    note: str | None = Field(default=None, max_length=300)
+
+
+class TestIdentityUpdate(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=60)
+    secret: str | None = Field(default=None, min_length=1, max_length=4096)
+    header_name: str | None = Field(default=None, max_length=60)
+    token_prefix: str | None = Field(default=None, max_length=40)
+    note: str | None = Field(default=None, max_length=300)
+
+
+class TestIdentityRead(BaseModel):
+    """Public view: carries no secret. `secret_set` says whether a credential is stored."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    api_id: int
+    label: str
+    header_name: str
+    token_prefix: str
+    secret_set: bool
+    note: str | None
+    created_at: datetime
+    updated_at: datetime

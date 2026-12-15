@@ -11,6 +11,7 @@ from app.modules.accounts.router import router as auth_router
 from app.modules.analyzer.router import router as analyzer_router
 from app.modules.audit.router import router as audit_router
 from app.modules.authtest.router import router as authtest_router
+from app.modules.bola.router import router as bola_router
 from app.modules.findings.router import router as findings_router
 from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
@@ -49,5 +50,6 @@ app.include_router(inventory_router, dependencies=_protected)
 app.include_router(openapi_router, dependencies=_protected)
 app.include_router(analyzer_router, dependencies=_protected)
 app.include_router(authtest_router, dependencies=_protected)
+app.include_router(bola_router, dependencies=_protected)
 app.include_router(jwt_router, dependencies=_protected)
 app.include_router(findings_router, dependencies=_protected)
