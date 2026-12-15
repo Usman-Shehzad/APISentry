@@ -58,7 +58,7 @@
     --foreground: #e8eaf6;
     --card: #121629;
     --card-foreground: #e8eaf6;
-    --popover: #121629;
+    --popover: #1b2142;            /* lighter than card/background so dropdowns clearly float above content */
     --popover-foreground: #e8eaf6;
     --secondary: #1b2040;
     --secondary-foreground: #e8eaf6;
