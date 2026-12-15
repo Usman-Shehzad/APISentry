@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from app.core.config import settings
+from app.modules.inventory.models import Api
 from app.modules.scans import jobs, service
 from app.modules.scans.models import ScanRun
 
@@ -25,7 +26,10 @@ def mock_client():
 @pytest.fixture()
 def api(client):
     api_id = client.post("/apis", json={"name": "Bg", "base_url": "http://bg.test", "authorized": True}).json()["id"]
-    client.post(f"/apis/{api_id}/endpoints", json={"path": "/me", "method": "GET", "auth_required": True})
+    client.post(
+        f"/apis/{api_id}/endpoints",
+        json={"path": "/me", "method": "GET", "auth_required": True},
+    )
     return api_id
 
 
@@ -125,9 +129,12 @@ def test_queue_down_returns_503_and_marks_the_scan_failed(client, api, monkeypat
 
 
 def test_stale_scans_are_abandoned_but_fresh_and_finished_ones_are_untouched(client, api, queued, db_session):
-    ids = [launch(client, api).json()["id"] for _ in range(4)]
+    api_row = db_session.get(Api, api)
+    ids = [service.create_run(db_session, api_row, ["auth"], None).id for _ in range(4)]
     old = datetime.now(UTC) - timedelta(minutes=settings.scan_stale_minutes + 5)
-    db_session.query(ScanRun).filter(ScanRun.id == ids[0]).update({"status": "running", "heartbeat_at": old})  # dead worker
+    db_session.query(ScanRun).filter(ScanRun.id == ids[0]).update(
+        {"status": "running", "heartbeat_at": old}
+    )  # dead worker
     db_session.query(ScanRun).filter(ScanRun.id == ids[1]).update({"heartbeat_at": old})  # never picked up
     db_session.query(ScanRun).filter(ScanRun.id == ids[3]).update({"status": "completed", "heartbeat_at": old})
     db_session.commit()
@@ -146,7 +153,9 @@ def test_reading_scans_abandons_stale_ones(client, api, queued, db_session):
     assert client.get(f"/apis/{api}/scans/{run_id}").json()["status"] == "failed"
 
 
-def test_celery_task_wiring_runs_the_scan_with_its_own_session_and_client(client, api, queued, mock_client, db_session, monkeypatch):
+def test_celery_task_wiring_runs_the_scan_with_its_own_session_and_client(
+    client, api, queued, mock_client, db_session, monkeypatch
+):
     from app import worker
 
     run_id = launch(client, api).json()["id"]
@@ -179,7 +188,10 @@ def test_cancel_roles_and_audit(anon_client, client, api, queued, register_user,
     run_id = launch(client, api).json()["id"]
     body = register_user("v@x.io")
     orgs.add_member(db_session, client.org_id, body["user"]["id"], Role.viewer)
-    vh = {"Authorization": f"Bearer {body['access_token']}", "X-Organization-Id": str(client.org_id)}
+    vh = {
+        "Authorization": f"Bearer {body['access_token']}",
+        "X-Organization-Id": str(client.org_id),
+    }
     assert anon_client.post(f"/apis/{api}/scans/{run_id}/cancel", headers=vh).status_code == 403
     other = register_user("o@x.io")
     oh = {"Authorization": f"Bearer {other['access_token']}"}
@@ -188,3 +200,9 @@ def test_cancel_roles_and_audit(anon_client, client, api, queued, register_user,
     client.post(f"/apis/{api}/scans/{run_id}/cancel")
     top = client.get("/audit-logs", params={"category": "scan"}).json()["items"][0]
     assert top["action"] == "scan.cancelled" and top["details"]["run"] == run_id
+
+
+def test_a_second_launch_while_one_is_queued_is_409_and_nothing_is_enqueued(client, api, queued):
+    assert launch(client, api).status_code == 201
+    assert launch(client, api).status_code == 409
+    assert len(queued) == 1

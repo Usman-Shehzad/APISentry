@@ -13,3 +13,4 @@ psycopg[binary]
 cryptography
 celery
 redis
+croniter

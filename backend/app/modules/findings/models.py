@@ -27,14 +27,10 @@ class Finding(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # Denormalized from the API so tenant filtering needs no join and a mismatch is detectable.
-    organization_id: Mapped[int] = mapped_column(
-        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
-    )
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
     api_id: Mapped[int] = mapped_column(ForeignKey("apis.id", ondelete="CASCADE"), index=True)
     # Findings outlive endpoint deletion; method/path are kept denormalized for display.
-    endpoint_id: Mapped[int | None] = mapped_column(
-        ForeignKey("endpoints.id", ondelete="SET NULL"), nullable=True
-    )
+    endpoint_id: Mapped[int | None] = mapped_column(ForeignKey("endpoints.id", ondelete="SET NULL"), nullable=True)
     method: Mapped[str | None] = mapped_column(String(10), nullable=True)
     path: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
@@ -50,9 +46,10 @@ class Finding(Base):
 
     first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
-    updated_at: Mapped[datetime] = mapped_column(
-        UTCDateTime, default=_now, onupdate=_now
-    )
+    # Set when a finding that had been fixed is detected again.
+    regressed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    regression_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)
 
     evidence: Mapped[list["Evidence"]] = relationship(
         back_populates="finding",
@@ -68,9 +65,7 @@ class Evidence(Base):
     __tablename__ = "evidence"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    finding_id: Mapped[int] = mapped_column(
-        ForeignKey("findings.id", ondelete="CASCADE"), index=True
-    )
+    finding_id: Mapped[int] = mapped_column(ForeignKey("findings.id", ondelete="CASCADE"), index=True)
     label: Mapped[str] = mapped_column(String(120))  # e.g. "Baseline as User A"
     account_context: Mapped[str | None] = mapped_column(String(120), nullable=True)
     request_method: Mapped[str | None] = mapped_column(String(10), nullable=True)

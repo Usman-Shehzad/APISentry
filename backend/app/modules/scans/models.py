@@ -27,16 +27,17 @@ class ScanRun(Base):
     __tablename__ = "scan_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    organization_id: Mapped[int] = mapped_column(
-        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
-    )
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
     api_id: Mapped[int] = mapped_column(ForeignKey("apis.id", ondelete="CASCADE"), index=True)
-    launched_by_user_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
+    launched_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     status: Mapped[str] = mapped_column(String(20), index=True)
     modules: Mapped[list] = mapped_column(JSON, default=list)  # requested, in order
     results: Mapped[list] = mapped_column(JSON, default=list)  # finished modules so far
+    # What this run changed: new / resolved / regressed findings and the open totals afterwards.
+    changes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    trigger: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual"
+    )  # manual | schedule | retest
     cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     findings_created: Mapped[int] = mapped_column(default=0)
     findings_resolved: Mapped[int] = mapped_column(default=0)

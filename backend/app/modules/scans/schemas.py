@@ -28,6 +28,8 @@ class ScanRunRead(BaseModel):
     modules: list[str]
     results: list[ModuleResult]
     cancel_requested: bool
+    trigger: str = "manual"
+    changes: dict[str, Any] | None = None
     findings_created: int
     findings_resolved: int
     started_at: datetime

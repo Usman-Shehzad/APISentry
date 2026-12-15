@@ -18,11 +18,19 @@ router = APIRouter(prefix="/apis/{api_id}/scans", tags=["scans"])
 
 
 @router.post("", response_model=ScanRunRead, status_code=status.HTTP_201_CREATED)
-def launch_scan(data: ScanCreate, api: ApiDep, member: AnalystMember, db: DbSession, client: HttpClient):
+def launch_scan(
+    data: ScanCreate,
+    api: ApiDep,
+    member: AnalystMember,
+    db: DbSession,
+    client: HttpClient,
+):
     """Run the selected engines against the API and record the run. Static checks run on any API;
     network tests (auth, BOLA) are skipped with a reason unless the API is authorized."""
     if not data.modules:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Select at least one module")
+    if service.has_active_run(db, api):
+        raise HTTPException(status.HTTP_409_CONFLICT, "A scan is already queued or running for this API")
     run = service.create_run(db, api, data.modules, member.user_id)
     if settings.scan_executor == "celery":
         try:
@@ -30,7 +38,8 @@ def launch_scan(data: ScanCreate, api: ApiDep, member: AnalystMember, db: DbSess
         except jobs.QueueUnavailableError:
             service.fail_run(db, run.id, "Could not reach the job queue")
             raise HTTPException(
-                status.HTTP_503_SERVICE_UNAVAILABLE, "The scan queue is unavailable; the scan was not started"
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "The scan queue is unavailable; the scan was not started",
             ) from None
     else:
         service.execute_run(db, run.id, client)
@@ -44,7 +53,12 @@ def launch_scan(data: ScanCreate, api: ApiDep, member: AnalystMember, db: DbSess
 
 
 @router.get("", response_model=list[ScanRunRead])
-def list_scans(api: ApiDep, _: OrgMember, db: DbSession, limit: Annotated[int, Query(ge=1, le=100)] = 20):
+def list_scans(
+    api: ApiDep,
+    _: OrgMember,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+):
     service.reap_stale(db)
     return service.list_runs(db, api, limit)
 
@@ -74,6 +88,12 @@ def recent_scans(member: OrgMember, db: DbSession, limit: Annotated[int, Query(g
         ScanRunWithApi(**ScanRunRead.model_validate(run).model_dump(), api_name=name)
         for run, name in service.list_recent(db, member.organization_id, limit)
     ]
+
+
+@org_router.get("/trend")
+def scan_trend(member: OrgMember, db: DbSession, days: Annotated[int, Query(ge=7, le=90)] = 30):
+    """Open findings per day (total and by severity), built from each API's latest scan snapshot."""
+    return service.trend(db, member.organization_id, days)
 
 
 @retest_router.post("/{finding_id}/retest", response_model=RetestResult)

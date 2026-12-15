@@ -15,14 +15,17 @@ from app.modules.findings.schemas import (
 )
 from app.modules.inventory.models import Api
 
-_SEVERITY_RANK = case(
-    {s.value: i for i, s in enumerate(Severity)}, value=Finding.severity, else_=-1
-)
+_SEVERITY_RANK = case({s.value: i for i, s in enumerate(Severity)}, value=Finding.severity, else_=-1)
 
 
 def make_fingerprint(draft: FindingDraft) -> str:
     key = "|".join(
-        [draft.check_id, (draft.method or "").upper(), draft.path or "", draft.discriminator]
+        [
+            draft.check_id,
+            (draft.method or "").upper(),
+            draft.path or "",
+            draft.discriminator,
+        ]
     )
     return hashlib.sha256(key.encode()).hexdigest()
 
@@ -50,9 +53,7 @@ def record_finding(db: Session, api: Api, draft: FindingDraft) -> tuple[Finding,
     kept (`confirmed`, `false_positive`), except `fixed` which is reopened: the issue is back.
     """
     fingerprint = make_fingerprint(draft)
-    finding = db.scalar(
-        select(Finding).where(Finding.api_id == api.id, Finding.fingerprint == fingerprint)
-    )
+    finding = db.scalar(select(Finding).where(Finding.api_id == api.id, Finding.fingerprint == fingerprint))
     created = finding is None
     if finding is None:
         finding = Finding(
@@ -64,6 +65,8 @@ def record_finding(db: Session, api: Api, draft: FindingDraft) -> tuple[Finding,
         db.add(finding)
     elif finding.status == FindingStatus.fixed:
         finding.status = FindingStatus.open.value
+        finding.regressed_at = datetime.now(UTC)  # it was fixed and is back
+        finding.regression_count += 1
 
     finding.endpoint_id = draft.endpoint_id
     finding.method = draft.method.upper() if draft.method else None
@@ -143,11 +146,11 @@ def get_summary(db: Session, org_id: int) -> FindingsSummary:
         )
         .group_by(Finding.severity)
     ).all()
-    total = (
-        db.scalar(select(func.count()).select_from(Finding).where(Finding.organization_id == org_id)) or 0
-    )
+    total = db.scalar(select(func.count()).select_from(Finding).where(Finding.organization_id == org_id)) or 0
     by_sev = {s.value: 0 for s in Severity}
     by_sev.update(dict(rows))
     return FindingsSummary(
-        unresolved_by_severity=by_sev, total_unresolved=sum(by_sev.values()), total=total
+        unresolved_by_severity=by_sev,
+        total_unresolved=sum(by_sev.values()),
+        total=total,
     )

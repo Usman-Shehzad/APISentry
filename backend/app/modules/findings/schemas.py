@@ -96,6 +96,8 @@ class FindingRead(BaseModel):
     status: FindingStatus
     first_seen_at: datetime
     last_seen_at: datetime
+    regressed_at: datetime | None = None
+    regression_count: int = 0
     updated_at: datetime
 
 
