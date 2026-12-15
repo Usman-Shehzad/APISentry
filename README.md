@@ -135,3 +135,12 @@ has a scan running the tick is skipped, and after downtime you get one catch-up 
 
 Every finished scan stores what changed since the last one (new, resolved, regressed, still open). A finding that was
 marked fixed and is detected again is reopened and flagged *regressed*.
+
+### Reports
+
+Reports page → pick an API (or all), optionally a "seen since" date, and generate. Each report has an executive
+summary (risk score, counts by severity, latest scan changes) and the findings grouped by OWASP API Top 10 with
+their (already redacted) evidence. Download as PDF or HTML; analysts and above generate and delete, viewers download.
+PDFs are rendered with WeasyPrint, which needs the Pango system libraries; the Docker image installs them. If they are
+missing the PDF download returns 503 and the HTML still works.
+

@@ -118,6 +118,11 @@ export const HistoryIcon = (p: P) => (
     <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2" />
   </Icon>
 );
+export const FileTextIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6" />
+  </Icon>
+);
 export const CollapseSidebarIcon = (p: P) => (
   <Icon {...p}>
     <path d="m14 6-6 6 6 6" />

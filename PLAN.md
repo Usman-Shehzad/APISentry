@@ -34,8 +34,8 @@ Because tenancy touches every table, it is built **right after the findings foun
 7. ✅ Authentication testing · 8. ✅ JWT analyzer · 9. ✅ BOLA · 10. ✅ Scan orchestration · 11. ✅ Dashboard polish (retest, evidence viewer, quick scan) → MVP **v0.1.0**
 12. ✅ Background scans (job queue, live progress)
 13. ✅ Scheduled scans + regression tracking (cron per API, run-to-run diff, regressed markers, trend)
-14. ▶ Next: Reports (HTML + PDF)
-15. Authorization matrix (function-level access, API5)
+14. ✅ Reports (HTML + PDF)
+15. ▶ Next: Authorization matrix (function-level access, API5)
 16. Notifications (email, Slack, webhooks)
 17. Rate-limit testing (API4)
 18. Sensitive data in live responses (API3)

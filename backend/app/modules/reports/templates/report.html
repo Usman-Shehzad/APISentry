@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  @page { size: A4; margin: 18mm 15mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; } }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0f172a; font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4px; }
+  h2 { font-size: 14pt; margin: 26px 0 8px; border-bottom: 2px solid #6366f1; padding-bottom: 4px; }
+  h3 { font-size: 11.5pt; margin: 0 0 4px; }
+  .muted { color: #64748b; font-size: 9pt; }
+  .cards { display: flex; gap: 10px; margin: 14px 0; }
+  .card { flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+  .card b { display: block; font-size: 20pt; }
+  .sev { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 8pt; font-weight: 700; text-transform: uppercase; color: #fff; }
+  .sev-critical { background: #dc2626; } .sev-high { background: #ea580c; } .sev-medium { background: #d97706; }
+  .sev-low { background: #2563eb; } .sev-info { background: #64748b; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 8pt; background: #fee2e2; color: #991b1b; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e2e8f0; font-size: 9pt; }
+  .finding { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; break-inside: avoid-page; }
+  code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+  pre { background: #f1f5f9; border-radius: 6px; padding: 6px 8px; white-space: pre-wrap; word-break: break-all; margin: 4px 0; }
+  .ev { margin-top: 8px; border-left: 3px solid #cbd5e1; padding-left: 8px; }
+  .score { font-size: 28pt; font-weight: 800; }
+</style>
+</head>
+<body>
+  <h1>{{ title }}</h1>
+  <p class="muted">Scope: {{ scope_label }} · Generated {{ generated_at.strftime("%Y-%m-%d %H:%M") }} UTC{% if since %} · Findings seen since {{ since.strftime("%Y-%m-%d") }}{% endif %}</p>
+
+  <h2>Executive summary</h2>
+  <div class="cards">
+    <div class="card"><span class="muted">Risk score</span><b class="score">{{ summary.risk_score }}</b>{{ summary.risk_label }}</div>
+    <div class="card"><span class="muted">Unresolved findings</span><b>{{ summary.unresolved }}</b>{% if summary.regressed %}{{ summary.regressed }} regressed{% endif %}</div>
+    <div class="card"><span class="muted">Resolved</span><b>{{ summary.resolved }}</b></div>
+  </div>
+  <table>
+    <tr>{% for s in severities %}<th><span class="sev sev-{{ s }}">{{ s }}</span></th>{% endfor %}</tr>
+    <tr>{% for s in severities %}<td><b>{{ summary.by_severity[s] }}</b></td>{% endfor %}</tr>
+  </table>
+
+  {% if changes %}
+  <p><b>Latest scan:</b> {{ changes.new }} new, {{ changes.regressed }} regressed, {{ changes.resolved }} resolved, {{ changes.still_open }} still open.</p>
+  {% endif %}
+
+  {% if top %}
+  <h3>Most urgent</h3>
+  <table>
+    {% for f in top %}<tr><td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td><td>{{ f.title }}</td><td class="muted">{{ f.api_name }}{% if f.method %} · {{ f.method }} {{ f.path }}{% endif %}</td></tr>{% endfor %}
+  </table>
+  {% else %}
+  <p>No unresolved findings.</p>
+  {% endif %}
+
+  <h2>Findings by OWASP API Security Top 10</h2>
+  {% for g in groups %}
+    <h3>{{ g.key }}{% if g.key != "Other" %}:2023{% endif %} — {{ g.name }} ({{ g.findings|length }})</h3>
+    {% for f in g.findings %}
+    <div class="finding">
+      <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
+      {% if f.regressed %}<span class="tag">regressed</span>{% endif %}
+      <b>{{ f.title }}</b>
+      <div class="muted">{{ f.api_name }}{% if f.method %} · <code>{{ f.method }} {{ f.path }}</code>{% endif %} · confidence {{ f.confidence }} · {{ f.status }} · first seen {{ f.first_seen_at.strftime("%Y-%m-%d") }}</div>
+      <p>{{ f.description }}</p>
+      {% if f.remediation %}<p><b>Remediation.</b> {{ f.remediation }}</p>{% endif %}
+      {% for e in f.evidence %}
+      <div class="ev">
+        <div class="muted"><b>{{ e.label }}</b>{% if e.account %} ({{ e.account }}){% endif %}</div>
+        {% if e.request %}<pre>{{ e.request }}{% if e.request_body %}
+{{ e.request_body }}{% endif %}</pre>{% endif %}
+        {% if e.status is not none %}<pre>HTTP {{ e.status }}{% if e.response_body %}
+{{ e.response_body }}{% endif %}</pre>{% endif %}
+        {% if e.note %}<div class="muted">{{ e.note }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      {% if f.evidence_total > f.evidence|length %}<div class="muted">{{ f.evidence_total - f.evidence|length }} more evidence item(s) in the platform.</div>{% endif %}
+    </div>
+    {% endfor %}
+  {% endfor %}
+
+  {% if resolved %}
+  <h2>Resolved findings</h2>
+  <table>
+    {% for f in resolved %}<tr><td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td><td>{{ f.title }}</td><td class="muted">{{ f.api_name }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+
+  <p class="muted" style="margin-top:28px">Credentials and tokens in evidence are redacted. Generated by APISentry.</p>
+</body>
+</html>

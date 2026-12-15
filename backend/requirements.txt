@@ -14,3 +14,5 @@ cryptography
 celery
 redis
 croniter
+jinja2
+weasyprint

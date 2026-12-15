@@ -100,6 +100,33 @@ export interface ScanChanges {
   by_severity: Record<string, number>;
 }
 
+export interface ReportSummary {
+  risk_score: number;
+  risk_label: string;
+  unresolved: number;
+  resolved: number;
+  regressed: number;
+  by_severity: Record<string, number>;
+}
+
+export interface Report {
+  id: number;
+  api_id: number | null;
+  scan_run_id: number | null;
+  title: string;
+  scope_label: string;
+  summary: ReportSummary;
+  generated_by_user_id: number | null;
+  created_at: string;
+}
+
+export interface ReportRequest {
+  api_id: number | null;
+  since: string | null;
+  include_resolved: boolean;
+  title: string | null;
+}
+
 export interface ScanSchedule {
   id: number;
   api_id: number;
@@ -403,6 +430,22 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   });
 }
 
+/** Download a report through the authenticated API and hand it to the browser as a file. */
+export async function downloadReport(id: number, format: "pdf" | "html", title: string): Promise<void> {
+  let res = await send(`/reports/${id}/${format}`);
+  if (res.status === 401 && (await refreshSession())) res = await send(`/reports/${id}/${format}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, describe(body?.detail));
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${title.replace(/[^A-Za-z0-9._-]+/g, "-") || "report"}.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res = await send(path, init);
 
@@ -492,6 +535,9 @@ export const api = {
   launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
   listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),
   cancelScan: (apiId: number, runId: number) => request<ScanRun>(`/apis/${apiId}/scans/${runId}/cancel`, { method: "POST" }),
+  listReports: () => request<Report[]>("/reports"),
+  createReport: (body: ReportRequest) => request<Report>("/reports", json("POST", body)),
+  deleteReport: (id: number) => request<void>(`/reports/${id}`, { method: "DELETE" }),
   getSchedule: (apiId: number) => request<ScanSchedule | null>(`/apis/${apiId}/schedule`),
   saveSchedule: (apiId: number, body: { enabled: boolean; cron: string; modules: string[] }) =>
     request<ScanSchedule>(`/apis/${apiId}/schedule`, json("PUT", body)),

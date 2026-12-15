@@ -8,6 +8,7 @@ from app.modules.inventory import models as inventory_models
 from app.modules.invitations import models as invitations_models
 from app.modules.openapi import models as openapi_models
 from app.modules.organizations import models as organizations_models
+from app.modules.reports import models as reports_models
 from app.modules.scans import models as scans_models
 from app.modules.schedules import models as schedules_models
 
@@ -20,6 +21,7 @@ __all__ = [
     "invitations_models",
     "openapi_models",
     "organizations_models",
+    "reports_models",
     "scans_models",
     "schedules_models",
 ]

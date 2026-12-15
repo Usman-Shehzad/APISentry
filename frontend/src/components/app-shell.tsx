@@ -37,6 +37,7 @@ import {
   HomeIcon,
   LogoutIcon,
   MenuIcon,
+  FileTextIcon,
   ServerIcon,
   UserIcon,
   UsersIcon,
@@ -46,6 +47,7 @@ const NAV = [
   { href: "/", label: "Overview", icon: HomeIcon, exact: true },
   { href: "/apis", label: "API Inventory", icon: ServerIcon },
   { href: "/findings", label: "Findings", icon: BugIcon },
+  { href: "/reports", label: "Reports", icon: FileTextIcon },
   { href: "/audit", label: "Audit Log", icon: HistoryIcon, minRole: "admin" as const },
 ];
 

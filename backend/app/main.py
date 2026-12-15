@@ -22,6 +22,7 @@ from app.modules.invitations.router import router as invitations_router
 from app.modules.jwtlab.router import router as jwt_router
 from app.modules.openapi.router import router as openapi_router
 from app.modules.organizations.router import router as organizations_router
+from app.modules.reports.router import router as reports_router
 from app.modules.scans.router import org_router as scans_org_router
 from app.modules.scans.router import retest_router as scans_retest_router
 from app.modules.scans.router import router as scans_router
@@ -63,5 +64,6 @@ app.include_router(scans_router, dependencies=_protected)
 app.include_router(scans_org_router, dependencies=_protected)
 app.include_router(scans_retest_router, dependencies=_protected)
 app.include_router(schedules_router, dependencies=_protected)
+app.include_router(reports_router, dependencies=_protected)
 app.include_router(jwt_router, dependencies=_protected)
 app.include_router(findings_router, dependencies=_protected)
