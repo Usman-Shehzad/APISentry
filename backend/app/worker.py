@@ -1,0 +1,57 @@
+"""Celery worker: runs queued scans outside the web process.
+
+Start with:  celery -A app.worker worker --loglevel=info
+"""
+
+import logging
+
+import httpx
+from celery import Celery
+from celery.exceptions import SoftTimeLimitExceeded
+from celery.signals import worker_ready
+
+from app.core.config import settings
+from app.core.db import SessionLocal
+from app.modules import models  # noqa: F401  registers every model on Base.metadata
+from app.modules.scans import service
+
+log = logging.getLogger("apisentry.worker")
+
+celery_app = Celery("apisentry", broker=settings.celery_broker_url)
+celery_app.conf.update(
+    task_serializer="json",
+    accept_content=["json"],
+    task_ignore_result=True,
+    task_acks_late=True,  # a crashed worker's scan is redelivered; execute_run ignores non-queued runs
+    worker_prefetch_multiplier=1,  # one long scan per worker slot, never hoard a backlog
+    broker_connection_retry_on_startup=True,
+    task_soft_time_limit=settings.scan_time_limit_seconds,
+    task_time_limit=settings.scan_time_limit_seconds + 60,
+)
+
+
+def make_client() -> httpx.Client:
+    return httpx.Client(timeout=15.0, follow_redirects=False)
+
+
+@celery_app.task(name="apisentry.execute_scan")
+def execute_scan(run_id: int) -> None:
+    with SessionLocal() as db, make_client() as client:
+        try:
+            service.execute_run(db, run_id, client)
+        except SoftTimeLimitExceeded:
+            db.rollback()
+            service.fail_run(db, run_id, "The scan exceeded its time limit and was stopped")
+        except Exception:
+            log.exception("Scan %s crashed in the worker", run_id)
+            db.rollback()
+            service.fail_run(db, run_id, "The scan crashed in the worker; see its logs")
+
+
+@worker_ready.connect
+def _abandon_stale_scans(**_kwargs) -> None:
+    """On worker start, fail scans whose previous worker died mid-run."""
+    with SessionLocal() as db:
+        n = service.reap_stale(db)
+        if n:
+            log.warning("Abandoned %d stale scan(s) left over from a previous worker", n)

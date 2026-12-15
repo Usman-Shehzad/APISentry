@@ -21,6 +21,7 @@ class Action:
     BOLA_TEST_RUN = "bola.run"
     SCAN_LAUNCHED = "scan.launched"
     FINDING_RETESTED = "finding.retested"
+    SCAN_CANCELLED = "scan.cancelled"
     FINDING_STATUS_CHANGED = "finding.status_changed"
     ORG_CREATED = "org.created"
     ORG_RENAMED = "org.renamed"

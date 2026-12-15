@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     max_failed_logins: int = 5
     lockout_minutes: int = 15
 
+    # Background scans. "inline" runs a scan inside the web request (no Redis needed: dev and tests);
+    # "celery" queues it for a worker so the request returns at once.
+    scan_executor: str = "inline"
+    celery_broker_url: str = "redis://localhost:6379/0"
+    scan_stale_minutes: int = 15  # a queued/running scan with no heartbeat for this long is abandoned
+    scan_time_limit_seconds: int = 1800  # hard cap on one scan inside the worker
+
     # Bootstrap platform administrator, created on startup if missing (leave the email empty to disable).
     superadmin_email: str = ""
     superadmin_password: str = ""

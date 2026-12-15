@@ -3,13 +3,14 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from app.core.config import settings
 from app.core.db import DbSession
 from app.modules.audit import service as audit
 from app.modules.audit.actions import Action
 from app.modules.inventory.deps import ApiDep
 from app.modules.openapi.fetch import get_http_client
 from app.modules.organizations.deps import AnalystMember, OrgMember
-from app.modules.scans import service
+from app.modules.scans import jobs, service
 from app.modules.scans.schemas import ScanCreate, ScanRunRead
 
 HttpClient = Annotated[httpx.Client, Depends(get_http_client)]
@@ -22,7 +23,18 @@ def launch_scan(data: ScanCreate, api: ApiDep, member: AnalystMember, db: DbSess
     network tests (auth, BOLA) are skipped with a reason unless the API is authorized."""
     if not data.modules:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Select at least one module")
-    run = service.run_scan(db, api, client, data.modules, member.user_id)
+    run = service.create_run(db, api, data.modules, member.user_id)
+    if settings.scan_executor == "celery":
+        try:
+            jobs.enqueue(run.id)
+        except jobs.QueueUnavailableError:
+            service.fail_run(db, run.id, "Could not reach the job queue")
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE, "The scan queue is unavailable; the scan was not started"
+            ) from None
+    else:
+        service.execute_run(db, run.id, client)
+        db.refresh(run)
     audit.record(
         db, member.organization_id, member.user_id, Action.SCAN_LAUNCHED, target_type="api",
         target_id=api.id, target_label=api.name,
@@ -33,11 +45,13 @@ def launch_scan(data: ScanCreate, api: ApiDep, member: AnalystMember, db: DbSess
 
 @router.get("", response_model=list[ScanRunRead])
 def list_scans(api: ApiDep, _: OrgMember, db: DbSession, limit: Annotated[int, Query(ge=1, le=100)] = 20):
+    service.reap_stale(db)
     return service.list_runs(db, api, limit)
 
 
 @router.get("/{run_id}", response_model=ScanRunRead)
 def get_scan(run_id: int, api: ApiDep, _: OrgMember, db: DbSession):
+    service.reap_stale(db)
     run = service.get_run(db, api, run_id)
     if run is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Scan run not found")
@@ -55,6 +69,7 @@ retest_router = APIRouter(prefix="/findings", tags=["scans"])
 @org_router.get("/recent", response_model=list[ScanRunWithApi])
 def recent_scans(member: OrgMember, db: DbSession, limit: Annotated[int, Query(ge=1, le=50)] = 10):
     """Latest scan runs across every API in the organization."""
+    service.reap_stale(db)
     return [
         ScanRunWithApi(**ScanRunRead.model_validate(run).model_dump(), api_name=name)
         for run, name in service.list_recent(db, member.organization_id, limit)
@@ -85,3 +100,20 @@ def retest_finding(finding_id: int, member: AnalystMember, db: DbSession, client
         finding_id=finding.id, module=service.module_for(finding) or "", status_before=before,
         status_after=finding.status, scan_run=ScanRunRead.model_validate(run),
     )  # fmt: skip
+
+
+@router.post("/{run_id}/cancel", response_model=ScanRunRead)
+def cancel_scan(run_id: int, api: ApiDep, member: AnalystMember, db: DbSession):
+    """Cancel a queued scan now, or stop a running one before its next module."""
+    run = service.get_run(db, api, run_id)
+    if run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Scan run not found")
+    try:
+        run = service.request_cancel(db, run)
+    except service.NotCancellableError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This scan has already finished") from None
+    audit.record(
+        db, member.organization_id, member.user_id, Action.SCAN_CANCELLED, target_type="api",
+        target_id=api.id, target_label=api.name, details={"run": run.id, "status": run.status},
+    )  # fmt: skip
+    return run

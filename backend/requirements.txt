@@ -11,3 +11,5 @@ argon2-cffi
 email-validator
 psycopg[binary]
 cryptography
+celery
+redis

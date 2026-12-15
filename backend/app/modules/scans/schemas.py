@@ -24,11 +24,14 @@ class ScanRunRead(BaseModel):
 
     id: int
     api_id: int
-    status: str
+    status: str  # queued | running | completed | partial | failed | cancelled
+    modules: list[str]
     results: list[ModuleResult]
+    cancel_requested: bool
     findings_created: int
     findings_resolved: int
     started_at: datetime
+    heartbeat_at: datetime
     finished_at: datetime | None
 
 
