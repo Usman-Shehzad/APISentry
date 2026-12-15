@@ -144,3 +144,11 @@ their (already redacted) evidence. Download as PDF or HTML; analysts and above g
 PDFs are rendered with WeasyPrint, which needs the Pango system libraries; the Docker image installs them. If they are
 missing the PDF download returns 503 and the HTML still works.
 
+### Access matrix (function-level authorization)
+
+API detail → *Access matrix*. Give each test identity its real role (`user`, `manager`, `admin`, set on the BOLA tab)
+and mark which endpoints need which minimum role (or use *Suggest from paths* for `/admin/...`). *Run access test*
+calls each marked endpoint as every identity and fills a grid: green = allowed, red = allowed although the role is
+too low (an OWASP API5 finding with both identities' evidence), grey = denied. It is also a scan module (`authz`).
+Only `GET`/`HEAD` endpoints are called; endpoints that change data are listed as "not tested".
+

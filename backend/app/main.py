@@ -11,6 +11,7 @@ from app.modules.accounts.router import router as auth_router
 from app.modules.analyzer.router import router as analyzer_router
 from app.modules.audit.router import router as audit_router
 from app.modules.authtest.router import router as authtest_router
+from app.modules.authz.router import router as authz_router
 from app.modules.bola.router import refs_router as bola_refs_router
 from app.modules.bola.router import router as bola_router
 from app.modules.bola.router import run_router as bola_run_router
@@ -60,6 +61,7 @@ app.include_router(authtest_router, dependencies=_protected)
 app.include_router(bola_router, dependencies=_protected)
 app.include_router(bola_refs_router, dependencies=_protected)
 app.include_router(bola_run_router, dependencies=_protected)
+app.include_router(authz_router, dependencies=_protected)
 app.include_router(scans_router, dependencies=_protected)
 app.include_router(scans_org_router, dependencies=_protected)
 app.include_router(scans_retest_router, dependencies=_protected)

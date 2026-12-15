@@ -47,7 +47,9 @@ def test_full_scan_runs_all_modules_and_aggregates(client, api, target):
     run = r.json()
     assert run["status"] == "completed"
     m = modmap(run)
-    assert set(m) == {"spec", "auth", "bola"} and all(x["status"] == "ok" for x in m.values())
+    assert set(m) == {"spec", "auth", "bola", "authz"}
+    assert all(m[k]["status"] == "ok" for k in ("spec", "auth", "bola"))
+    assert m["authz"]["status"] == "skipped"  # no endpoint has an expected role yet
     assert run["findings_created"] > 0
     # All three engines contributed findings into the shared store.
     checks = {f["check_id"].split(".")[0] for f in client.get("/findings", params={"limit": 200}).json()["items"]}

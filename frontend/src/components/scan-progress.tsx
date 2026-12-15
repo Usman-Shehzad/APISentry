@@ -12,6 +12,7 @@ export const MODULE_LABELS: Record<string, string> = {
   spec: "Spec analyzer",
   auth: "Authentication test",
   bola: "BOLA test",
+  authz: "Access matrix",
 };
 
 export const isActive = (status: ScanStatus) => status === "queued" || status === "running";

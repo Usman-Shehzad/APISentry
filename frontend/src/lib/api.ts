@@ -35,6 +35,7 @@ export interface Endpoint {
   auth_required: boolean | null;
   source: string;
   spec_status: string;
+  min_role: TestRole | null;
   created_at: string;
 }
 
@@ -172,12 +173,39 @@ export interface RetestResult {
   scan_run: ScanRun;
 }
 
+export type TestRole = "user" | "manager" | "admin";
+
+export interface MatrixRow {
+  endpoint_id: number;
+  method: string;
+  path: string;
+  min_role: TestRole;
+  cells: Record<string, number | null>;
+  flagged: number[];
+}
+
+export interface AuthzMatrix {
+  ran_at: string | null;
+  identities: { id: number; label: string; role: TestRole }[];
+  rows: MatrixRow[];
+}
+
+export interface AuthzRunSummary {
+  tested_endpoints: number;
+  requests: number;
+  skipped: number;
+  findings: number;
+  created: number;
+  resolved: number;
+}
+
 export interface TestIdentity {
   id: number;
   api_id: number;
   label: string;
   header_name: string;
   token_prefix: string;
+  role: TestRole;
   secret_set: boolean;
   note: string | null;
   created_at: string;
@@ -524,13 +552,18 @@ export const api = {
     request<JwtAnalysis>(`/apis/${apiId}/jwt-analysis`, json("POST", { token, endpoint_id: endpointId })),
   runAuthTest: (apiId: number) => request<AuthTestSummary>(`/apis/${apiId}/auth-test`, { method: "POST" }),
   listTestIdentities: (apiId: number) => request<TestIdentity[]>(`/apis/${apiId}/test-identities`),
-  createTestIdentity: (apiId: number, body: { label: string; secret: string; header_name?: string; token_prefix?: string; note?: string | null }) =>
+  createTestIdentity: (apiId: number, body: { label: string; secret: string; header_name?: string; token_prefix?: string; role?: TestRole; note?: string | null }) =>
     request<TestIdentity>(`/apis/${apiId}/test-identities`, json("POST", body)),
   deleteTestIdentity: (apiId: number, id: number) => request<void>(`/apis/${apiId}/test-identities/${id}`, { method: "DELETE" }),
   listObjectRefs: (apiId: number) => request<ObjectRef[]>(`/apis/${apiId}/object-refs`),
   createObjectRef: (apiId: number, body: { owner_identity_id: number; label: string; path: string; method: string }) =>
     request<ObjectRef>(`/apis/${apiId}/object-refs`, json("POST", body)),
   deleteObjectRef: (apiId: number, id: number) => request<void>(`/apis/${apiId}/object-refs/${id}`, { method: "DELETE" }),
+  getAuthzMatrix: (apiId: number) => request<AuthzMatrix>(`/apis/${apiId}/authz/matrix`),
+  setEndpointRoles: (apiId: number, assignments: { endpoint_id: number; min_role: TestRole | null }[]) =>
+    request<AuthzMatrix>(`/apis/${apiId}/authz/roles`, json("PUT", { assignments })),
+  suggestEndpointRoles: (apiId: number) => request<{ suggested: number }>(`/apis/${apiId}/authz/suggest`, { method: "POST" }),
+  runAuthzTest: (apiId: number) => request<AuthzRunSummary>(`/apis/${apiId}/authz/test`, { method: "POST" }),
   runBolaTest: (apiId: number) => request<BolaRunSummary>(`/apis/${apiId}/bola-test`, { method: "POST" }),
   launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
   listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),

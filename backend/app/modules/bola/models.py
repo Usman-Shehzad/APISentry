@@ -30,6 +30,7 @@ class TestIdentity(Base):
     label: Mapped[str] = mapped_column(String(60))
     header_name: Mapped[str] = mapped_column(String(60), default="Authorization")
     token_prefix: Mapped[str] = mapped_column(String(40), default="Bearer ")
+    role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")  # user | manager | admin
     secret_encrypted: Mapped[str] = mapped_column(Text)  # Fernet token; never returned by the API
     note: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

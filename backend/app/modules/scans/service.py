@@ -13,8 +13,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.crypto import DecryptionError
 from app.modules.analyzer import service as analyzer
 from app.modules.authtest import service as authtest
+from app.modules.authz import service as authz
 from app.modules.bola import service as bola
 from app.modules.findings.models import Finding
 from app.modules.inventory.models import Api
@@ -68,7 +70,21 @@ def _run_bola(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     return ModuleResult(module="bola", status="ok", summary=s.model_dump())
 
 
-_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola}
+def _run_authz(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
+    if not api.authorized:
+        return ModuleResult(module="authz", status="skipped", message="API is not authorized for testing")
+    try:
+        s = authz.run_authz_test(db, api, client)
+    except authz.NotEnoughIdentitiesError:
+        return ModuleResult(module="authz", status="skipped", message="Needs at least two test identities")
+    except authz.NoRolesError:
+        return ModuleResult(module="authz", status="skipped", message="Set an expected minimum role on an endpoint")
+    except DecryptionError:
+        return ModuleResult(module="authz", status="failed", message="A stored credential could not be decrypted")
+    return ModuleResult(module="authz", status="ok", summary=s.model_dump())
+
+
+_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz}
 
 
 class NotCancellableError(Exception):
@@ -289,7 +305,7 @@ def get_run(db: Session, api: Api, run_id: int) -> ScanRun | None:
 
 # Which scan module produced a finding, from its check_id prefix. JWT findings need a fresh token
 # from the user, so they cannot be retested automatically.
-_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola"}
+_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz"}
 
 
 class NotRetestableError(Exception):

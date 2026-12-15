@@ -61,7 +61,7 @@ function ScheduleForm({ apiId, canWrite, saved, onChanged }: { apiId: number; ca
   const [time, setTime] = useState(init.time);
   const [day, setDay] = useState(init.day);
   const [custom, setCustom] = useState(saved?.cron ?? "0 6 * * *");
-  const [modules, setModules] = useState<string[]>(saved?.modules ?? ["spec", "auth", "bola"]);
+  const [modules, setModules] = useState<string[]>(saved?.modules ?? ["spec", "auth", "bola", "authz"]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

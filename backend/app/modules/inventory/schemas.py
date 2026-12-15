@@ -118,6 +118,7 @@ class EndpointRead(BaseModel):
     auth_required: bool | None
     source: EndpointSource
     spec_status: SpecStatus
+    min_role: str | None = None
     created_at: datetime
 
 

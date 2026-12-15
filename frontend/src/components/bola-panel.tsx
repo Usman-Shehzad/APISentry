@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { api, type BolaRunSummary, type TestIdentity } from "@/lib/api";
+import { api, type BolaRunSummary, type TestIdentity, type TestRole } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Drawer } from "@/components/drawer";
@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 function IdentityForm({ apiId, onDone, onCancel }: { apiId: number; onDone: () => void; onCancel: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [role, setRole] = useState("user");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -29,6 +30,7 @@ function IdentityForm({ apiId, onDone, onCancel }: { apiId: number; onDone: () =
         secret: String(f.get("secret")),
         header_name: String(f.get("header_name") || "Authorization"),
         token_prefix: String(f.get("token_prefix") ?? "Bearer "),
+        role: role as TestRole,
       });
       onDone();
     } catch (err) {
@@ -45,6 +47,17 @@ function IdentityForm({ apiId, onDone, onCancel }: { apiId: number; onDone: () =
         <Input name="secret" required type="password" placeholder="eyJhbGci… or an API key" autoComplete="off" />
       </Field>
       <p className="-mt-1 text-xs text-muted-foreground">Stored encrypted and never shown again. Use disposable test accounts only.</p>
+      <Field label="Role">
+        <Select value={role} onValueChange={setRole}>
+          <SelectTrigger aria-label="Role" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="user">user</SelectItem>
+            <SelectItem value="manager">manager</SelectItem>
+            <SelectItem value="admin">admin</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+      <p className="-mt-1 text-xs text-muted-foreground">Used by the access matrix: which privilege level this account really has.</p>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Header name">
           <Input name="header_name" defaultValue="Authorization" />
@@ -171,6 +184,7 @@ export function BolaPanel({ apiId, authorized, canWrite }: { apiId: number; auth
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className={thClass}>Label</TableHead>
+                  <TableHead className={thClass}>Role</TableHead>
                   <TableHead className={thClass}>Header</TableHead>
                   <TableHead className={thClass}>Credential</TableHead>
                   <TableHead className={`${thClass} text-right`} />
@@ -180,6 +194,7 @@ export function BolaPanel({ apiId, authorized, canWrite }: { apiId: number; auth
                 {idList.map((i) => (
                   <TableRow key={i.id}>
                     <TableCell className={`${tdClass} font-medium`}>{i.label}</TableCell>
+                    <TableCell className={tdClass}><Badge tone={i.role === "admin" ? "high" : "gray"}>{i.role}</Badge></TableCell>
                     <TableCell className={`${tdClass} font-mono text-xs text-muted-foreground`}>{i.header_name}: {i.token_prefix}…</TableCell>
                     <TableCell className={tdClass}><Badge tone={i.secret_set ? "green" : "red"}>{i.secret_set ? "stored" : "missing"}</Badge></TableCell>
                     <TableCell className={`${tdClass} text-right`}>

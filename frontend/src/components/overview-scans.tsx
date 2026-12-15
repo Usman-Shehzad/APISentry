@@ -27,7 +27,7 @@ export function OverviewScans() {
     setBusy(true);
     setError(null);
     try {
-      const run = await api.launchScan(Number(apiId), ["spec", "auth", "bola"]);
+      const run = await api.launchScan(Number(apiId), ["spec", "auth", "bola", "authz"]);
       if (isActive(run.status)) toast.info("Scan started: it runs in the background");
       else toast.success(`Scan ${run.status}: ${run.findings_created} new finding(s)`);
       await recent.reload();
@@ -40,7 +40,7 @@ export function OverviewScans() {
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-3">
-      <Section title="Quick scan" description="Run the spec, authentication and BOLA checks on one API.">
+      <Section title="Quick scan" description="Run every check (spec, authentication, BOLA, access matrix) on one API.">
         {!apis.data?.length ? (
           <p className="text-sm text-muted-foreground">Register an API first.</p>
         ) : (

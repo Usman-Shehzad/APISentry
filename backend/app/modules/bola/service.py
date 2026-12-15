@@ -23,6 +23,7 @@ def to_read(identity: TestIdentity) -> TestIdentityRead:
         label=identity.label,
         header_name=identity.header_name,
         token_prefix=identity.token_prefix,
+        role=identity.role,
         secret_set=bool(identity.secret_encrypted),
         note=identity.note,
         created_at=identity.created_at,
@@ -47,6 +48,7 @@ def create_identity(db: Session, api: Api, data: TestIdentityCreate) -> TestIden
         label=data.label.strip(),
         header_name=data.header_name.strip() or "Authorization",
         token_prefix=data.token_prefix,
+        role=data.role,
         secret_encrypted=encrypt(data.secret),
         note=data.note,
     )

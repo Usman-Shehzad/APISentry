@@ -50,5 +50,7 @@ class Endpoint(Base):
     auth_required: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     source: Mapped[str] = mapped_column(String(20), default="manual")
     spec_status: Mapped[str] = mapped_column(String(20), default="undocumented")
+    # Lowest role expected to call this endpoint (user | manager | admin); None = not set, not tested.
+    min_role: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     api: Mapped[Api] = relationship(back_populates="endpoints")

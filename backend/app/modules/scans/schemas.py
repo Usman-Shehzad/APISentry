@@ -3,8 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-MODULES = ("spec", "auth", "bola")
-Module = Literal["spec", "auth", "bola"]
+MODULES = ("spec", "auth", "bola", "authz")
+Module = Literal["spec", "auth", "bola", "authz"]
 
 
 class ScanCreate(BaseModel):
