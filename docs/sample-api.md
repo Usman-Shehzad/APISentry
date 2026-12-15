@@ -56,3 +56,16 @@ Copy the `token` value from the response.
 `GET /identity/api/v2/vehicle/{vehicle_id}/location` returns the vehicle's owner and position to **any**
 signed-in user: Bob can read Alice's vehicle. `lab/users.json` (created by `seed.py`, git-ignored) holds
 both users' ids and tokens.
+
+## 5. Verified end-to-end on crAPI (v0.1.0)
+
+A full scan of crAPI (spec + authentication + BOLA) with User A, User B and Alice's vehicle as the object:
+
+| Module | Result |
+|---|---|
+| Spec analyzer | 44 endpoints imported, 23 findings |
+| Authentication test | 3 findings (`GET /workshop/api/shop/orders/{order_id}` answers 200 with no token) |
+| BOLA test | 1 finding, **confirmed-likely**: User B reads User A's vehicle location, with both requests as evidence and credentials redacted |
+| Retest | re-running the BOLA finding reports it still reproduces (`open -> open`) |
+
+Register the objects by hand: add Alice's vehicle (`/identity/api/v2/vehicle/<vehicle_id>/location`, from `lab/users.json`) as an object owned by User A.
