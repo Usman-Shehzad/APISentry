@@ -1,19 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { api, type Severity } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
+import { MethodBars, SeverityDonut } from "@/components/charts";
 import { BugIcon, CheckIcon, ServerIcon, ShieldIcon } from "@/components/icons";
 import { ErrorText } from "@/components/ui";
-
-const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
-const SEVERITY_BAR: Record<Severity, string> = {
-  critical: "bg-red-500",
-  high: "bg-orange-500",
-  medium: "bg-amber-400",
-  low: "bg-sky-500",
-  info: "bg-zinc-400",
-};
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 function Stat({
   label,
@@ -21,30 +18,42 @@ function Stat({
   icon,
   tint,
   warn,
+  href,
 }: {
   label: string;
   value: number;
   icon: ReactNode;
   tint: string;
   warn?: boolean;
+  href: string;
 }) {
   return (
-    <div className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-      <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${tint}`}>{icon}</span>
-      <div className="min-w-0">
-        <div className={`text-3xl font-semibold tracking-tight ${warn && value > 0 ? "text-red-500" : ""}`}>{value}</div>
-        <div className="truncate text-sm text-zinc-500">{label}</div>
-      </div>
-    </div>
+    <Link href={href} className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <Card className="transition group-hover:-translate-y-0.5 group-hover:shadow-md">
+        <CardContent className="flex items-center gap-4">
+          <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl", tint)}>{icon}</span>
+          <div className="min-w-0">
+            <div className={cn("text-3xl font-semibold tracking-tight", warn && value > 0 && "text-destructive")}>{value}</div>
+            <div className="truncate text-sm text-muted-foreground">{label}</div>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }
 
-function Skeleton() {
+function OverviewSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy>
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="card h-28 animate-pulse" />
-      ))}
+    <div className="flex flex-col gap-6" aria-busy>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-24 rounded-xl" />
+        ))}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Skeleton className="h-80 rounded-xl xl:col-span-2" />
+        <Skeleton className="h-80 rounded-xl" />
+      </div>
     </div>
   );
 }
@@ -53,70 +62,70 @@ export function Overview() {
   const { data, error, loading } = useFetch(api.summary);
   const findings = useFetch(api.findingsSummary);
   if (error) return <ErrorText message={error} />;
-  if (loading || !data) return <Skeleton />;
+  if (loading || !data) return <OverviewSkeleton />;
 
-  const methods = Object.entries(data.endpoints_by_method);
   const total = findings.data?.total_unresolved ?? 0;
+  const bySeverity = findings.data?.unresolved_by_severity ?? {};
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="APIs registered" value={data.total_apis} icon={<ServerIcon />} tint="bg-indigo-500/12 text-indigo-500" />
-        <Stat label="Authorized to test" value={data.authorized_apis} icon={<ShieldIcon />} tint="bg-emerald-500/12 text-emerald-500" />
-        <Stat label="Endpoints" value={data.total_endpoints} icon={<CheckIcon />} tint="bg-sky-500/12 text-sky-500" />
-        <Stat label="Unresolved findings" value={total} icon={<BugIcon />} tint="bg-rose-500/12 text-rose-500" warn />
+        <Stat href="/apis" label="APIs registered" value={data.total_apis} icon={<ServerIcon />} tint="bg-indigo-500/12 text-indigo-500" />
+        <Stat href="/apis" label="Authorized to test" value={data.authorized_apis} icon={<ShieldIcon />} tint="bg-emerald-500/12 text-emerald-500" />
+        <Stat href="/apis" label="Endpoints" value={data.total_endpoints} icon={<CheckIcon />} tint="bg-sky-500/12 text-sky-500" />
+        <Stat href="/findings" label="Unresolved findings" value={total} icon={<BugIcon />} tint="bg-rose-500/12 text-rose-500" warn />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <section className="card flex flex-col gap-4 p-5 xl:col-span-2">
-          <h2 className="font-medium">Unresolved findings by severity</h2>
-          {total === 0 ? (
-            <p className="text-sm text-zinc-500">Nothing unresolved. Findings will appear here after scans run.</p>
-          ) : (
-            <>
-              <div className="flex h-3 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                {SEVERITIES.map((sev) => {
-                  const n = findings.data?.unresolved_by_severity[sev] ?? 0;
-                  return n ? <div key={sev} className={SEVERITY_BAR[sev]} style={{ width: `${(n / total) * 100}%` }} title={`${sev} ${n}`} /> : null;
-                })}
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Unresolved findings by severity</CardTitle>
+            <CardDescription>Open and confirmed findings across all your APIs.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {total === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-10 text-center">
+                <p className="text-sm text-muted-foreground">Nothing unresolved. Findings appear here after you import a spec or run a test.</p>
+                <Button asChild variant="outline">
+                  <Link href="/apis">Go to API Inventory</Link>
+                </Button>
               </div>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {SEVERITIES.map((sev) => (
-                  <li key={sev} className="flex items-center gap-2 text-sm">
-                    <span className={`size-2.5 rounded-full ${SEVERITY_BAR[sev]}`} />
-                    <span className="capitalize text-zinc-500">{sev}</span>
-                    <span className="ml-auto font-medium">{findings.data?.unresolved_by_severity[sev] ?? 0}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+            ) : (
+              <SeverityDonut counts={bySeverity} />
+            )}
+          </CardContent>
+        </Card>
 
-        <section className="card flex flex-col gap-3 p-5">
-          <h2 className="font-medium">Endpoint hygiene</h2>
-          <dl className="flex flex-col gap-2 text-sm">
-            {[
-              ["Marked unauthenticated", data.unauthenticated_endpoints, true],
-              ["Auth unknown", data.unknown_auth_endpoints, false],
-              ["Undocumented", data.undocumented_endpoints, false],
-            ].map(([label, n, warn]) => (
-              <div key={String(label)} className="flex items-center justify-between">
-                <dt className="text-zinc-500">{label}</dt>
-                <dd className={`font-medium ${warn && Number(n) > 0 ? "text-red-500" : ""}`}>{n}</dd>
-              </div>
-            ))}
-          </dl>
-          {methods.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800">
-              {methods.map(([m, n]) => (
-                <span key={m} className="rounded-md bg-brand/10 px-2 py-1 font-mono text-brand dark:text-indigo-300">
-                  {m} {n}
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Endpoint hygiene</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="flex flex-col gap-2.5 text-sm">
+                {[
+                  ["Marked unauthenticated", data.unauthenticated_endpoints, true],
+                  ["Auth unknown", data.unknown_auth_endpoints, false],
+                  ["Undocumented", data.undocumented_endpoints, false],
+                ].map(([label, n, warn]) => (
+                  <div key={String(label)} className="flex items-center justify-between">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className={cn("font-medium", warn && Number(n) > 0 && "text-destructive")}>{n}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Endpoints by method</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MethodBars data={data.endpoints_by_method} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

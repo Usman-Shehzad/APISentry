@@ -1,82 +1,130 @@
-import { categoryLabel } from "@/lib/audit";
+"use client";
 
-/** Column chart of a count per day. Plain SVG: no chart library, so nothing extra to ship. */
+import { Bar, BarChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { categoryLabel } from "@/lib/audit";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+
+const fmtDay = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** Column chart of a count per day. */
 export function DailyBars({ data }: { data: { date: string; count: number }[] }) {
-  const max = Math.max(1, ...data.map((d) => d.count));
-  const step = 10;
-  const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-  const middle = data[Math.floor(data.length / 2)];
+  const config = { count: { label: "Actions", color: "var(--chart-1)" } } satisfies ChartConfig;
   return (
-    <figure className="flex flex-col gap-2">
-      <div className="relative">
-        <span className="absolute -top-1 left-0 text-[10px] text-zinc-400">{max}</span>
-        <svg
-          viewBox={`0 0 ${data.length * step} 100`}
-          preserveAspectRatio="none"
-          className="h-40 w-full text-foreground"
-          role="img"
-          aria-label={`Actions per day, ${data.length} days, peak ${max}`}
-        >
-          {[25, 50, 75].map((y) => (
-            <line key={y} x1="0" x2={data.length * step} y1={y} y2={y} stroke="currentColor" strokeOpacity="0.08" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
-          ))}
-          {data.map((d, i) => {
-            const h = d.count ? Math.max(4, (d.count / max) * 96) : 1.2;
-            return (
-              <rect
-                key={d.date}
-                x={i * step + 1.4}
-                y={100 - h}
-                width={step - 2.8}
-                height={h}
-                rx="1.2"
-                className={d.count ? "fill-brand/80 transition hover:fill-brand" : "fill-zinc-400/25"}
-              >
-                <title>{`${fmt(d.date)}: ${d.count} action${d.count === 1 ? "" : "s"}`}</title>
-              </rect>
-            );
-          })}
-        </svg>
-      </div>
-      <figcaption className="flex justify-between text-xs text-zinc-500">
-        <span>{fmt(data[0].date)}</span>
-        <span>{fmt(middle.date)}</span>
-        <span>{fmt(data[data.length - 1].date)}</span>
-      </figcaption>
-    </figure>
+    <ChartContainer config={config} className="h-52 w-full">
+      <BarChart data={data} margin={{ left: -20, right: 4, top: 8 }}>
+        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={fmtDay} />
+        <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={44} />
+        <ChartTooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+          content={<ChartTooltipContent labelFormatter={(_, p) => fmtDay(String(p?.[0]?.payload?.date))} />}
+        />
+        <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+      </BarChart>
+    </ChartContainer>
   );
 }
 
-const BAR_COLORS: Record<string, string> = {
-  api: "bg-indigo-500",
-  endpoint: "bg-sky-500",
-  spec: "bg-cyan-500",
-  authtest: "bg-amber-500",
-  jwt: "bg-orange-500",
-  finding: "bg-rose-500",
-  member: "bg-violet-500",
-  invitation: "bg-emerald-500",
-  org: "bg-zinc-500",
+const CATEGORY_COLORS: Record<string, string> = {
+  api: "#6366f1",
+  endpoint: "#0ea5e9",
+  spec: "#06b6d4",
+  authtest: "#f59e0b",
+  jwt: "#f97316",
+  finding: "#f43f5e",
+  member: "#8b5cf6",
+  invitation: "#10b981",
+  org: "#64748b",
 };
 
 /** Horizontal bars: one row per category, longest first. */
 export function CategoryBars({ data }: { data: Record<string, number> }) {
-  const rows = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(1, ...rows.map(([, n]) => n));
-  if (!rows.length) return <p className="text-sm text-zinc-500">Nothing to show yet.</p>;
+  const rows = Object.entries(data)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, n]) => ({ key, label: categoryLabel(key), n }));
+  if (!rows.length) return <p className="text-sm text-muted-foreground">Nothing to show yet.</p>;
+  const config = { n: { label: "Actions", color: "var(--chart-1)" } } satisfies ChartConfig;
   return (
-    <ul className="flex flex-col gap-3">
-      {rows.map(([key, n]) => (
-        <li key={key} className="flex flex-col gap-1">
-          <div className="flex items-center justify-between text-sm">
-            <span>{categoryLabel(key)}</span>
-            <span className="font-medium tabular-nums">{n}</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-            <div className={`h-full rounded-full ${BAR_COLORS[key] ?? "bg-brand"}`} style={{ width: `${(n / max) * 100}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <ChartContainer config={config} className="w-full" style={{ height: rows.length * 44 + 16 }}>
+      <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 16 }}>
+        <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+        <YAxis dataKey="label" type="category" tickLine={false} axisLine={false} width={120} />
+        <XAxis type="number" hide allowDecimals={false} />
+        <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.4 }} content={<ChartTooltipContent hideLabel />} />
+        <Bar dataKey="n" radius={4}>
+          {rows.map((r) => (
+            <Cell key={r.key} fill={CATEGORY_COLORS[r.key] ?? "var(--chart-1)"} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ChartContainer>
+  );
+}
+
+const SEVERITY_COLORS = {
+  critical: "#ef4444",
+  high: "#f97316",
+  medium: "#f59e0b",
+  low: "#0ea5e9",
+  info: "#94a3b8",
+} as const;
+
+/** Donut of unresolved findings by severity, with the total in the middle. */
+export function SeverityDonut({ counts }: { counts: Record<string, number> }) {
+  const order = ["critical", "high", "medium", "low", "info"] as const;
+  const rows = order.map((s) => ({ severity: s, count: counts[s] ?? 0, fill: SEVERITY_COLORS[s] }));
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  const config = Object.fromEntries(
+    order.map((s) => [s, { label: s.charAt(0).toUpperCase() + s.slice(1), color: SEVERITY_COLORS[s] }]),
+  ) satisfies ChartConfig;
+  return (
+    <ChartContainer config={config} className="mx-auto h-60 w-full max-w-sm">
+      <PieChart>
+        <ChartTooltip content={<ChartTooltipContent nameKey="severity" hideLabel />} />
+        <Pie data={rows.filter((r) => r.count > 0)} dataKey="count" nameKey="severity" innerRadius={62} outerRadius={92} strokeWidth={3} paddingAngle={2}>
+          <Label
+            content={({ viewBox }) =>
+              viewBox && "cx" in viewBox ? (
+                <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                  <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-3xl font-semibold">
+                    {total}
+                  </tspan>
+                  <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 22} className="fill-muted-foreground text-xs">
+                    unresolved
+                  </tspan>
+                </text>
+              ) : null
+            }
+          />
+        </Pie>
+        <ChartLegend content={<ChartLegendContent nameKey="severity" />} />
+      </PieChart>
+    </ChartContainer>
+  );
+}
+
+/** Endpoints per HTTP method. */
+export function MethodBars({ data }: { data: Record<string, number> }) {
+  const rows = Object.entries(data).map(([method, n]) => ({ method, n }));
+  if (!rows.length) return <p className="text-sm text-muted-foreground">No endpoints yet.</p>;
+  const config = { n: { label: "Endpoints", color: "var(--chart-2)" } } satisfies ChartConfig;
+  return (
+    <ChartContainer config={config} className="h-44 w-full">
+      <BarChart data={rows} margin={{ left: -24, right: 4, top: 8 }}>
+        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <XAxis dataKey="method" tickLine={false} axisLine={false} tickMargin={8} />
+        <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
+        <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.4 }} content={<ChartTooltipContent hideLabel />} />
+        <Bar dataKey="n" fill="var(--color-n)" radius={[4, 4, 0, 0]} />
+      </BarChart>
+    </ChartContainer>
   );
 }
