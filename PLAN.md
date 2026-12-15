@@ -32,8 +32,8 @@ Because tenancy touches every table, it is built **right after the findings foun
 5. ✅ Spec analyzer (writes findings: auth, TLS, sensitive data, BOLA candidates, unbounded inputs, error docs)
 6. ✅ Security lab (crAPI, `lab/`, see docs/lab.md)
 7. ✅ Authentication testing · 8. ✅ JWT analyzer · 9. ✅ BOLA · 10. ✅ Scan orchestration · 11. ✅ Dashboard polish (retest, evidence viewer, quick scan) → MVP **v0.1.0**
-12. ▶ Background scans (job queue, live progress)
-13. Scheduled scans + regression tracking
+12. ✅ Background scans (job queue, live progress)
+13. ▶ Scheduled scans + regression tracking
 14. Reports (HTML + PDF)
 15. Authorization matrix (function-level access, API5)
 16. Notifications (email, Slack, webhooks)

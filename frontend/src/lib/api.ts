@@ -78,14 +78,19 @@ export interface ScanModuleResult {
   summary: Record<string, number> | null;
 }
 
+export type ScanStatus = "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
+
 export interface ScanRun {
   id: number;
   api_id: number;
-  status: "completed" | "partial" | "failed";
+  status: ScanStatus;
+  modules: string[];
   results: ScanModuleResult[];
+  cancel_requested: boolean;
   findings_created: number;
   findings_resolved: number;
   started_at: string;
+  heartbeat_at: string;
   finished_at: string | null;
 }
 
@@ -445,6 +450,7 @@ export const api = {
   runBolaTest: (apiId: number) => request<BolaRunSummary>(`/apis/${apiId}/bola-test`, { method: "POST" }),
   launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
   listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),
+  cancelScan: (apiId: number, runId: number) => request<ScanRun>(`/apis/${apiId}/scans/${runId}/cancel`, { method: "POST" }),
   recentScans: (limit = 8) => request<ScanRunWithApi[]>(`/scans/recent?limit=${limit}`),
   retestFinding: (id: number) => request<RetestResult>(`/findings/${id}/retest`, { method: "POST" }),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),

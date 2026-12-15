@@ -5,12 +5,12 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { usePermissions } from "@/components/org-provider";
+import { isActive, ScanStatusBadge, useScanPolling } from "@/components/scan-progress";
 import { Badge, ErrorText, Section, TableCard, tdClass, thClass } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-const STATUS_TONE = { completed: "green", partial: "medium", failed: "red" } as const;
 const MOD_TONE = { ok: "green", skipped: "gray", failed: "red" } as const;
 
 /** Quick scan (all modules on one API) and the latest runs across the organization. */
@@ -18,6 +18,7 @@ export function OverviewScans() {
   const { canWrite } = usePermissions();
   const apis = useFetch(api.listApis);
   const recent = useFetch(() => api.recentScans(8));
+  useScanPolling(recent.data, recent.reload);
   const [apiId, setApiId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +28,8 @@ export function OverviewScans() {
     setError(null);
     try {
       const run = await api.launchScan(Number(apiId), ["spec", "auth", "bola"]);
-      toast.success(`Scan ${run.status}: ${run.findings_created} new finding(s)`);
+      if (isActive(run.status)) toast.info("Scan started: it runs in the background");
+      else toast.success(`Scan ${run.status}: ${run.findings_created} new finding(s)`);
       await recent.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scan failed");
@@ -93,7 +95,7 @@ export function OverviewScans() {
                     <TableCell className={`${tdClass} font-medium`}>{run.api_name}</TableCell>
                     <TableCell className={`${tdClass} text-muted-foreground`}>{new Date(run.started_at).toLocaleString()}</TableCell>
                     <TableCell className={tdClass}>
-                      <Badge tone={STATUS_TONE[run.status]}>{run.status}</Badge>
+                      <ScanStatusBadge status={run.status} />
                     </TableCell>
                     <TableCell className={tdClass}>
                       <span className="flex flex-wrap gap-1">
