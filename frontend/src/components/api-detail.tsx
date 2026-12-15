@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { AuthTest } from "@/components/auth-test";
+import { BolaPanel } from "@/components/bola-panel";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Drawer } from "@/components/drawer";
 import { EndpointForm, METHODS } from "@/components/endpoint-form";
@@ -139,6 +140,9 @@ export function ApiDetail({ id }: { id: number }) {
           <TabsTrigger value="tests" className="h-10 flex-none px-4">
             Security tests
           </TabsTrigger>
+          <TabsTrigger value="bola" className="h-10 flex-none px-4">
+            BOLA
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="endpoints" className="flex flex-col gap-4">
@@ -268,6 +272,10 @@ export function ApiDetail({ id }: { id: number }) {
             <AuthTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={endpoints.reload} />
             <JwtAnalyzer apiId={id} authorized={a.authorized} canWrite={canWrite} endpoints={list} onDone={() => {}} />
           </div>
+        </TabsContent>
+
+        <TabsContent value="bola">
+          <BolaPanel apiId={id} authorized={a.authorized} canWrite={canWrite} />
         </TabsContent>
       </Tabs>
 

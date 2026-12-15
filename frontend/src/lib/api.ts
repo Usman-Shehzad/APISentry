@@ -71,6 +71,38 @@ export interface AnalysisSummary {
   by_severity: Record<string, number>;
 }
 
+export interface TestIdentity {
+  id: number;
+  api_id: number;
+  label: string;
+  header_name: string;
+  token_prefix: string;
+  secret_set: boolean;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ObjectRef {
+  id: number;
+  api_id: number;
+  owner_identity_id: number;
+  label: string;
+  method: string;
+  path: string;
+  created_at: string;
+}
+
+export interface BolaRunSummary {
+  tested_objects: number;
+  comparisons: number;
+  no_baseline: number;
+  unreachable: number;
+  findings: number;
+  created: number;
+  resolved: number;
+}
+
 export interface AuthTestSummary {
   tested: number;
   skipped_mutating: number;
@@ -372,6 +404,15 @@ export const api = {
   analyzeJwt: (apiId: number, token: string, endpointId: number | null) =>
     request<JwtAnalysis>(`/apis/${apiId}/jwt-analysis`, json("POST", { token, endpoint_id: endpointId })),
   runAuthTest: (apiId: number) => request<AuthTestSummary>(`/apis/${apiId}/auth-test`, { method: "POST" }),
+  listTestIdentities: (apiId: number) => request<TestIdentity[]>(`/apis/${apiId}/test-identities`),
+  createTestIdentity: (apiId: number, body: { label: string; secret: string; header_name?: string; token_prefix?: string; note?: string | null }) =>
+    request<TestIdentity>(`/apis/${apiId}/test-identities`, json("POST", body)),
+  deleteTestIdentity: (apiId: number, id: number) => request<void>(`/apis/${apiId}/test-identities/${id}`, { method: "DELETE" }),
+  listObjectRefs: (apiId: number) => request<ObjectRef[]>(`/apis/${apiId}/object-refs`),
+  createObjectRef: (apiId: number, body: { owner_identity_id: number; label: string; path: string; method: string }) =>
+    request<ObjectRef>(`/apis/${apiId}/object-refs`, json("POST", body)),
+  deleteObjectRef: (apiId: number, id: number) => request<void>(`/apis/${apiId}/object-refs/${id}`, { method: "DELETE" }),
+  runBolaTest: (apiId: number) => request<BolaRunSummary>(`/apis/${apiId}/bola-test`, { method: "POST" }),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),
   importSpecUrl: (apiId: number, url: string) =>
     request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),
