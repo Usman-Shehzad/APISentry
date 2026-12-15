@@ -1,19 +1,25 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { api, ROLES, roleAtLeast, type InvitationCreated, type Member, type Role } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
+import { ConfirmAction } from "@/components/confirm-action";
 import { useOrg } from "@/components/org-provider";
+import { ErrorText, Field, RoleBadge, Section } from "@/components/ui";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFetch } from "@/lib/use-fetch";
-import { buttonClass, ErrorText, Field, inputClass, RoleBadge, Section } from "@/components/ui";
 
-function Avatar({ name, size = "size-10" }: { name: string; size?: string }) {
+function PersonAvatar({ name }: { name: string }) {
   return (
-    <span
-      className={`${size} grid shrink-0 place-items-center rounded-full bg-linear-to-br from-accent to-accent-2 text-sm font-semibold text-white`}
-    >
-      {name.charAt(0).toUpperCase()}
-    </span>
+    <Avatar className="size-10">
+      <AvatarFallback className="bg-linear-to-br from-brand to-brand-2 text-sm font-semibold text-white">
+        {name.charAt(0).toUpperCase()}
+      </AvatarFallback>
+    </Avatar>
   );
 }
 
@@ -31,11 +37,12 @@ export function OrgSettings() {
   const myRole = current.role;
   const isAdmin = roleAtLeast(myRole, "admin");
 
-  async function run(action: () => Promise<unknown>, after?: () => Promise<void>) {
+  async function run(action: () => Promise<unknown>, after?: () => Promise<void>, success?: string) {
     setError(null);
     try {
       await action();
       await (after ?? members.reload)();
+      if (success) toast.success(success);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action failed");
     }
@@ -47,7 +54,7 @@ export function OrgSettings() {
   async function rename(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const name = String(new FormData(e.currentTarget).get("name") ?? "");
-    await run(() => api.renameOrg(current!.id, name), () => reload(current!.id));
+    await run(() => api.renameOrg(current!.id, name), () => reload(current!.id), "Organization renamed");
   }
 
   async function invite(e: FormEvent<HTMLFormElement>) {
@@ -59,6 +66,7 @@ export function OrgSettings() {
       setCreated(await api.invite(orgId, String(f.get("email")), String(f.get("role")) as Role));
       form.reset();
       await invitations.reload();
+      toast.success("Invitation created");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send invitation");
     }
@@ -75,6 +83,7 @@ export function OrgSettings() {
       const org = await api.createOrg(name);
       form.reset();
       await reload(org.id); // switch to the new organization
+      toast.success("Organization created");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create organization");
     }
@@ -85,13 +94,13 @@ export function OrgSettings() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="card flex flex-wrap items-center gap-4 p-5">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-accent to-accent-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
+      <div className="flex flex-wrap items-center gap-4 rounded-xl bg-card p-5 shadow-sm ring-1 ring-foreground/10">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
           {current.name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-semibold tracking-tight">{current.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <RoleBadge role={myRole} />
             <span>
               {memberCount} member{memberCount === 1 ? "" : "s"}
@@ -109,55 +118,60 @@ export function OrgSettings() {
         <div className="xl:col-span-2">
           <Section title="Members" description="Everyone with access to this organization's APIs and findings.">
             <ErrorText message={members.error} />
-            <ul className="-m-5 divide-y divide-zinc-200 dark:divide-zinc-800">
+            <ul className="-m-5 divide-y">
               {members.data?.map((m) => (
                 <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                  <Avatar name={m.full_name || m.email} />
+                  <PersonAvatar name={m.full_name || m.email} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
                       {m.full_name || m.email}
-                      {m.user_id === user.id && <span className="ml-1.5 text-xs font-normal text-zinc-500">(you)</span>}
+                      {m.user_id === user.id && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">{m.email}</p>
+                    <p className="truncate text-xs text-muted-foreground">{m.email}</p>
                   </div>
                   {canEdit(m) ? (
-                    <select
-                      aria-label={`Role for ${m.email}`}
+                    <Select
                       value={m.role}
-                      className={`${inputClass} w-auto capitalize`}
-                      onChange={(e) => run(() => api.setMemberRole(orgId, m.user_id, e.target.value as Role))}
+                      onValueChange={(v) => void run(() => api.setMemberRole(orgId, m.user_id, v as Role), undefined, "Role updated")}
                     >
-                      {assignable.map((r) => (
-                        <option key={r}>{r}</option>
-                      ))}
-                    </select>
+                      <SelectTrigger aria-label={`Role for ${m.email}`} className="w-32 capitalize">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignable.map((r) => (
+                          <SelectItem key={r} value={r} className="capitalize">
+                            {r}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   ) : (
                     <RoleBadge role={m.role} />
                   )}
                   <div className="w-16 text-right text-sm">
                     {canEdit(m) && (
-                      <button
-                        className="text-red-500 transition hover:underline"
-                        onClick={() => {
-                          if (confirm(`Remove ${m.email} from ${current.name}?`)) {
-                            void run(() => api.removeMember(orgId, m.user_id));
-                          }
-                        }}
+                      <ConfirmAction
+                        title={`Remove ${m.email}?`}
+                        description={`They will lose access to ${current.name} immediately.`}
+                        confirmLabel="Remove"
+                        onConfirm={() => void run(() => api.removeMember(orgId, m.user_id), undefined, "Member removed")}
                       >
-                        Remove
-                      </button>
+                        <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                          Remove
+                        </Button>
+                      </ConfirmAction>
                     )}
                     {m.user_id === user.id && (
-                      <button
-                        className="text-zinc-500 transition hover:text-foreground hover:underline"
-                        onClick={() => {
-                          if (confirm(`Leave ${current.name}?`)) {
-                            void run(() => api.removeMember(orgId, user.id), () => reload());
-                          }
-                        }}
+                      <ConfirmAction
+                        title={`Leave ${current.name}?`}
+                        description="You will lose access to this organization's APIs and findings."
+                        confirmLabel="Leave"
+                        onConfirm={() => void run(() => api.removeMember(orgId, user.id), () => reload())}
                       >
-                        Leave
-                      </button>
+                        <Button variant="ghost" size="sm">
+                          Leave
+                        </Button>
+                      </ConfirmAction>
                     )}
                   </div>
                 </li>
@@ -173,10 +187,10 @@ export function OrgSettings() {
               <form onSubmit={rename} className="flex items-end gap-3">
                 <div className="flex-1">
                   <Field label="Organization name">
-                    <input name="name" defaultValue={current.name} required maxLength={100} className={inputClass} />
+                    <Input name="name" defaultValue={current.name} required maxLength={100} />
                   </Field>
                 </div>
-                <button className={buttonClass}>Save</button>
+                <Button>Save</Button>
               </form>
             </Section>
           )}
@@ -185,19 +199,26 @@ export function OrgSettings() {
             <Section title="Invite a teammate" description="They get a single-use link that works only for their email.">
               <form onSubmit={invite} className="flex flex-col gap-3">
                 <Field label="Email">
-                  <input name="email" type="email" required className={inputClass} placeholder="teammate@company.com" />
+                  <Input name="email" type="email" required placeholder="teammate@company.com" />
                 </Field>
                 <div className="flex items-end gap-3">
                   <div className="flex-1">
                     <Field label="Role">
-                      <select name="role" defaultValue="analyst" className={`${inputClass} capitalize`}>
-                        {assignable.map((r) => (
-                          <option key={r}>{r}</option>
-                        ))}
-                      </select>
+                      <Select name="role" defaultValue="analyst">
+                        <SelectTrigger className="w-full capitalize">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {assignable.map((r) => (
+                            <SelectItem key={r} value={r} className="capitalize">
+                              {r}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </Field>
                   </div>
-                  <button className={buttonClass}>Create invitation</button>
+                  <Button>Create invitation</Button>
                 </div>
               </form>
 
@@ -207,35 +228,33 @@ export function OrgSettings() {
                     Share this link with <strong>{created.email}</strong>. It is shown only once and expires{" "}
                     {new Date(created.expires_at).toLocaleDateString()}.
                   </p>
-                  <input
-                    readOnly
-                    value={link}
-                    aria-label="Invitation link"
-                    className={`${inputClass} font-mono text-xs`}
-                    onFocus={(e) => e.currentTarget.select()}
-                  />
+                  <Input readOnly value={link} aria-label="Invitation link" className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
                 </div>
               )}
 
               <ErrorText message={invitations.error} />
               {!!invitations.data?.length && (
                 <div className="mt-4">
-                  <p className="mb-1 text-xs font-medium tracking-wider text-zinc-500 uppercase">Pending</p>
-                  <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                  <p className="mb-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">Pending</p>
+                  <ul className="divide-y">
                     {invitations.data.map((i) => (
                       <li key={i.id} className="flex items-center gap-3 py-2.5 text-sm">
                         <div className="min-w-0 flex-1">
                           <p className="truncate">{i.email}</p>
-                          <p className="text-xs text-zinc-500">Expires {new Date(i.expires_at).toLocaleDateString()}</p>
+                          <p className="text-xs text-muted-foreground">Expires {new Date(i.expires_at).toLocaleDateString()}</p>
                         </div>
                         <RoleBadge role={i.role} />
                         {(i.role !== "owner" || myRole === "owner") && (
-                          <button
-                            className="text-red-500 hover:underline"
-                            onClick={() => void run(() => api.revokeInvitation(orgId, i.id), invitations.reload)}
+                          <ConfirmAction
+                            title={`Revoke the invitation for ${i.email}?`}
+                            description="The link they were given will stop working."
+                            confirmLabel="Revoke"
+                            onConfirm={() => void run(() => api.revokeInvitation(orgId, i.id), invitations.reload, "Invitation revoked")}
                           >
-                            Revoke
-                          </button>
+                            <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                              Revoke
+                            </Button>
+                          </ConfirmAction>
                         )}
                       </li>
                     ))}
@@ -249,10 +268,10 @@ export function OrgSettings() {
             <form onSubmit={create} className="flex items-end gap-3">
               <div className="flex-1">
                 <Field label="Name">
-                  <input name="name" required maxLength={100} className={inputClass} placeholder="Acme Security" />
+                  <Input name="name" required maxLength={100} placeholder="Acme Security" />
                 </Field>
               </div>
-              <button className={buttonClass}>Create</button>
+              <Button>Create</Button>
             </form>
           </Section>
         </div>
@@ -261,19 +280,17 @@ export function OrgSettings() {
       {myRole === "owner" && (
         <Section title="Danger zone" description="This cannot be undone." danger>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Permanently delete <strong>{current.name}</strong> with all of its APIs, findings and audit history.
+            <p className="text-sm text-muted-foreground">
+              Permanently delete <strong className="text-foreground">{current.name}</strong> with all of its APIs, findings and audit history.
             </p>
-            <button
-              className="rounded-lg border border-red-500/40 px-3.5 py-1.5 text-sm font-medium text-red-500 transition hover:bg-red-500 hover:text-white"
-              onClick={() => {
-                if (confirm(`Permanently delete ${current.name} and all of its data?`)) {
-                  void run(() => api.deleteOrg(current.id), () => reload());
-                }
-              }}
+            <ConfirmAction
+              title={`Delete ${current.name}?`}
+              description="This permanently deletes the organization with all of its APIs, findings and audit history. It cannot be undone."
+              confirmLabel="Delete organization"
+              onConfirm={() => void run(() => api.deleteOrg(current.id), () => reload())}
             >
-              Delete organization
-            </button>
+              <Button variant="destructive">Delete organization</Button>
+            </ConfirmAction>
           </div>
         </Section>
       )}

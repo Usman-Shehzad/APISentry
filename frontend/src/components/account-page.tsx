@@ -7,17 +7,21 @@ import { AuditFeed } from "@/components/audit-feed";
 import { useAuth } from "@/components/auth-provider";
 import { CategoryBars, DailyBars } from "@/components/charts";
 import { useOrg } from "@/components/org-provider";
-import { buttonClass, ErrorText, Field, inputClass, RoleBadge, Section } from "@/components/ui";
+import { ErrorText, Field, RoleBadge, Section } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFetch } from "@/lib/use-fetch";
 
 const RANGES = [7, 30, 90] as const;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <div className="rounded-xl border p-4">
       <div className="truncate text-2xl font-semibold tracking-tight">{value}</div>
-      <div className="text-xs text-zinc-500">{label}</div>
-      {hint && <div className="mt-0.5 truncate text-xs text-zinc-400">{hint}</div>}
+      <div className="text-xs text-muted-foreground">{label}</div>
+      {hint && <div className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
 }
@@ -45,16 +49,14 @@ function ChangePassword() {
     <Section title="Change password" description="You will be signed out of all devices.">
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Current password">
-          <input name="current" type="password" required autoComplete="current-password" className={inputClass} />
+          <Input name="current" type="password" required autoComplete="current-password" />
         </Field>
         <Field label="New password (min. 10 characters)">
-          <input name="next" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={inputClass} />
+          <Input name="next" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
         </Field>
         <ErrorText message={error} />
         <div>
-          <button className={buttonClass} disabled={busy}>
-            {busy ? "Changing…" : "Change password"}
-          </button>
+          <Button disabled={busy}>{busy ? "Changing…" : "Change password"}</Button>
         </div>
       </form>
     </Section>
@@ -75,12 +77,12 @@ export function AccountPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="card flex flex-wrap items-center gap-4 p-5">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-linear-to-br from-accent to-accent-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
           {(user.full_name || user.email).charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-semibold tracking-tight">{user.full_name || "Your account"}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span>{user.email}</span>
             {current && (
               <>
@@ -100,23 +102,20 @@ export function AccountPage() {
             title="Your activity"
             description={current ? `What you did in ${current.name}` : undefined}
             right={
-              <div role="group" aria-label="Time range" className="flex rounded-lg border border-zinc-200 p-0.5 text-xs dark:border-zinc-800">
-                {RANGES.map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setDays(r)}
-                    aria-pressed={days === r}
-                    className={`rounded-md px-2.5 py-1 font-medium transition ${days === r ? "bg-accent text-white" : "text-zinc-500 hover:text-foreground"}`}
-                  >
-                    {r}d
-                  </button>
-                ))}
-              </div>
+              <Tabs value={String(days)} onValueChange={(v) => setDays(Number(v) as (typeof RANGES)[number])}>
+                <TabsList aria-label="Time range">
+                  {RANGES.map((r) => (
+                    <TabsTrigger key={r} value={String(r)}>
+                      {r}d
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             }
           >
             <ErrorText message={summary.error} />
             {!s ? (
-              <div className="h-56 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800/50" aria-busy />
+              <Skeleton className="h-56 rounded-xl" />
             ) : (
               <div className="flex flex-col gap-5">
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -125,7 +124,7 @@ export function AccountPage() {
                   <Stat label="Last action" value={s.last_action_at ? when(s.last_action_at).rel : "—"} hint={s.last_action_at ? when(s.last_action_at).full : undefined} />
                 </div>
                 {s.total === 0 ? (
-                  <p className="rounded-xl border border-dashed border-zinc-300 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700">
+                  <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
                     No activity in the last {days} days.
                   </p>
                 ) : (
@@ -142,7 +141,7 @@ export function AccountPage() {
 
         <div className="flex flex-col gap-6">
           <Section title="By area" description={`Last ${days} days`}>
-            {s ? <CategoryBars data={s.by_category} /> : <div className="h-32 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800/50" aria-busy />}
+            {s ? <CategoryBars data={s.by_category} /> : <Skeleton className="h-32 rounded-xl" />}
           </Section>
           <ChangePassword />
         </div>
