@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { api, type Evidence, type FindingStatus } from "@/lib/api";
+import { api, type FindingStatus } from "@/lib/api";
+import { EvidenceViewer } from "@/components/evidence-viewer";
 import { useFetch } from "@/lib/use-fetch";
 import { usePermissions } from "@/components/org-provider";
 import { Badge, ErrorText, StatusBadge } from "@/components/ui";
@@ -15,47 +16,6 @@ const ACTIONS: { status: FindingStatus; label: string }[] = [
   { status: "fixed", label: "Mark fixed" },
   { status: "open", label: "Reopen" },
 ];
-
-function Block({ title, children }: { title: string; children: string }) {
-  return (
-    <div>
-      <div className="mb-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">{title}</div>
-      <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs">
-        {children}
-      </pre>
-    </div>
-  );
-}
-
-function EvidenceCard({ e }: { e: Evidence }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border p-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <strong>{e.label}</strong>
-        {e.account_context && <Badge tone="gray">{e.account_context}</Badge>}
-        <span className="text-xs text-muted-foreground">{new Date(e.captured_at).toLocaleString()}</span>
-      </div>
-      {e.note && <p className="text-sm">{e.note}</p>}
-      {(e.request_method || e.request_url) && (
-        <Block title="Request">
-          {[
-            `${e.request_method ?? ""} ${e.request_url ?? ""}`.trim(),
-            ...Object.entries(e.request_headers ?? {}).map(([k, v]) => `${k}: ${String(v)}`),
-            ...(e.request_body ? ["", e.request_body] : []),
-          ].join("\n")}
-        </Block>
-      )}
-      {e.response_status !== null && (
-        <Block title={`Response ${e.response_status}`}>
-          {[
-            ...Object.entries(e.response_headers ?? {}).map(([k, v]) => `${k}: ${String(v)}`),
-            ...(e.response_body ? ["", e.response_body] : []),
-          ].join("\n")}
-        </Block>
-      )}
-    </div>
-  );
-}
 
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -79,6 +39,7 @@ export function FindingDetail({
 }) {
   const { data: f, error, loading, reload } = useFetch(() => api.getFinding(id), id);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [retesting, setRetesting] = useState(false);
   const { canWrite } = usePermissions();
 
   async function setStatus(status: FindingStatus) {
@@ -90,6 +51,25 @@ export function FindingDetail({
       onChanged?.();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Update failed");
+    }
+  }
+
+  async function retest() {
+    setActionError(null);
+    setRetesting(true);
+    try {
+      const r = await api.retestFinding(id);
+      const result = r.scan_run.results[0];
+      if (result?.status === "skipped") toast.warning(`Retest skipped: ${result.message}`);
+      else if (result?.status === "failed") toast.error(`Retest failed: ${result.message}`);
+      else if (r.status_after === "fixed") toast.success("No longer reproduces: marked as fixed");
+      else toast.info("Still reproduces");
+      await reload();
+      onChanged?.();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Retest failed");
+    } finally {
+      setRetesting(false);
     }
   }
 
@@ -120,6 +100,11 @@ export function FindingDetail({
               {a.label}
             </Button>
           ))}
+          {!f.check_id.startsWith("jwt.") && (
+            <Button size="sm" className="ml-auto rounded-full" disabled={retesting} onClick={() => void retest()}>
+              {retesting ? "Retesting…" : "Retest"}
+            </Button>
+          )}
         </div>
       )}
       <ErrorText message={actionError} />
@@ -147,7 +132,7 @@ export function FindingDetail({
         {f.evidence.length === 0 ? (
           <p className="text-sm text-muted-foreground">No evidence captured for this finding.</p>
         ) : (
-          f.evidence.map((e) => <EvidenceCard key={e.id} e={e} />)
+          f.evidence.map((e) => <EvidenceViewer key={e.id} e={e} />)
         )}
       </section>
     </div>

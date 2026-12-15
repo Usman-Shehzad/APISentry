@@ -89,6 +89,18 @@ export interface ScanRun {
   finished_at: string | null;
 }
 
+export interface ScanRunWithApi extends ScanRun {
+  api_name: string;
+}
+
+export interface RetestResult {
+  finding_id: number;
+  module: string;
+  status_before: string;
+  status_after: string;
+  scan_run: ScanRun;
+}
+
 export interface TestIdentity {
   id: number;
   api_id: number;
@@ -433,6 +445,8 @@ export const api = {
   runBolaTest: (apiId: number) => request<BolaRunSummary>(`/apis/${apiId}/bola-test`, { method: "POST" }),
   launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
   listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),
+  recentScans: (limit = 8) => request<ScanRunWithApi[]>(`/scans/recent?limit=${limit}`),
+  retestFinding: (id: number) => request<RetestResult>(`/findings/${id}/retest`, { method: "POST" }),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),
   importSpecUrl: (apiId: number, url: string) =>
     request<ImportResult>(`/apis/${apiId}/spec/url`, json("POST", { url })),
