@@ -6,6 +6,8 @@ import { AuthGate } from "@/components/auth-gate";
 import { AuthProvider } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
 import { OrgProvider } from "@/components/org-provider";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,11 +44,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <AuthProvider>
           <OrgProvider>
-            <AppShell>
-              <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-                <AuthGate>{children}</AuthGate>
-              </Suspense>
-            </AppShell>
+            <TooltipProvider delayDuration={200}>
+              <AppShell>
+                <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+                  <AuthGate>{children}</AuthGate>
+                </Suspense>
+              </AppShell>
+            </TooltipProvider>
+            <Toaster position="bottom-right" />
           </OrgProvider>
         </AuthProvider>
       </body>

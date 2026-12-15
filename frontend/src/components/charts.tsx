@@ -30,7 +30,7 @@ export function DailyBars({ data }: { data: { date: string; count: number }[] })
                 width={step - 2.8}
                 height={h}
                 rx="1.2"
-                className={d.count ? "fill-accent/80 transition hover:fill-accent" : "fill-zinc-400/25"}
+                className={d.count ? "fill-brand/80 transition hover:fill-brand" : "fill-zinc-400/25"}
               >
                 <title>{`${fmt(d.date)}: ${d.count} action${d.count === 1 ? "" : "s"}`}</title>
               </rect>
@@ -73,7 +73,7 @@ export function CategoryBars({ data }: { data: Record<string, number> }) {
             <span className="font-medium tabular-nums">{n}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-            <div className={`h-full rounded-full ${BAR_COLORS[key] ?? "bg-accent"}`} style={{ width: `${(n / max) * 100}%` }} />
+            <div className={`h-full rounded-full ${BAR_COLORS[key] ?? "bg-brand"}`} style={{ width: `${(n / max) * 100}%` }} />
           </div>
         </li>
       ))}

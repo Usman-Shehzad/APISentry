@@ -2,17 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { AuthLayout } from "@/components/auth-layout";
 import { Logo } from "@/components/logo";
 import { useOrg } from "@/components/org-provider";
 import { roleAtLeast } from "@/lib/api";
 import { RoleBadge } from "@/components/ui";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   ArrowLeftIcon,
   BugIcon,
-  CheckIcon,
   HistoryIcon,
   CloseIcon,
   CollapseIcon,
@@ -62,11 +73,11 @@ function SidebarContent({
                 collapsed ? "justify-center px-0" : "px-3"
               } ${
                 active
-                  ? "bg-accent/12 font-medium text-accent dark:text-indigo-300"
+                  ? "bg-brand/12 font-medium text-brand dark:text-indigo-300"
                   : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground dark:text-zinc-400 dark:hover:bg-zinc-800/60"
               }`}
             >
-              {active && <span className="absolute inset-y-2 left-0 w-1 rounded-full bg-accent" />}
+              {active && <span className="absolute inset-y-2 left-0 w-1 rounded-full bg-brand" />}
               <Icon className="size-5 shrink-0" />
               {!collapsed && label}
             </Link>
@@ -78,111 +89,78 @@ function SidebarContent({
   );
 }
 
-/** Avatar + name/e-mail + sign-out, as a dropdown. Lives in the top bar, not the sidebar, so it
- * stays reachable even when the sidebar is collapsed to icons. */
+/** Avatar button with a dropdown (shadcn DropdownMenu): who you are, the workspace switcher, account links.
+ * Lives in the top bar so it stays reachable when the sidebar is collapsed to icons. */
 function ProfileMenu() {
   const { user, logout } = useAuth();
   const { orgs, current, switchOrg } = useOrg();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const initial = (user?.full_name || user?.email || "?").charAt(0).toUpperCase();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   if (!user) return null;
+  const initial = (user.full_name || user.email || "?").charAt(0).toUpperCase();
+
   return (
-    <div ref={ref} className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Account menu"
-        title="Account"
-        className="grid size-9 place-items-center rounded-full bg-linear-to-br from-accent to-accent-2 text-sm font-semibold text-white shadow-sm ring-2 ring-transparent transition hover:ring-accent/40 aria-expanded:ring-accent/60"
-      >
-        {initial}
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute top-full right-0 z-30 mt-2 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-surface py-1 text-sm shadow-lg dark:border-zinc-800"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          aria-label="Account menu"
+          className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <div className="border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
-            <p className="truncate font-medium">{user.full_name || "Account"}</p>
-            <p className="truncate text-xs text-zinc-500">{user.email}</p>
-            {current && (
-              <p className="mt-2 flex items-center gap-2 text-xs text-zinc-500">
-                <RoleBadge role={current.role} />
-                <span className="truncate">in {current.name}</span>
-              </p>
-            )}
-          </div>
-          {orgs.length > 0 && (
-            <div className="border-b border-zinc-200 py-1 dark:border-zinc-800">
-              <p className="px-3 pt-1.5 pb-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">Workspace</p>
-              <div className="max-h-44 overflow-y-auto">
+          <Avatar className="size-9">
+            <AvatarFallback className="bg-linear-to-br from-brand to-brand-2 text-sm font-semibold text-white">
+              {initial}
+            </AvatarFallback>
+          </Avatar>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuLabel className="font-normal">
+          <p className="truncate text-sm font-medium text-foreground">{user.full_name || "Account"}</p>
+          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          {current && (
+            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+              <RoleBadge role={current.role} />
+              <span className="truncate">in {current.name}</span>
+            </p>
+          )}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {orgs.length > 0 && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-[11px] tracking-wider uppercase">Workspace</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={String(current?.id ?? "")}
+                onValueChange={(v) => Number(v) !== current?.id && switchOrg(Number(v))}
+              >
                 {orgs.map((o) => (
-                  <button
-                    key={o.id}
-                    role="menuitemradio"
-                    aria-checked={o.id === current?.id}
-                    onClick={() => {
-                      setOpen(false);
-                      if (o.id !== current?.id) switchOrg(o.id);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
-                  >
-                    <span className="grid size-5 shrink-0 place-items-center text-accent">
-                      {o.id === current?.id && <CheckIcon className="size-4" />}
-                    </span>
+                  <DropdownMenuRadioItem key={o.id} value={String(o.id)}>
                     <span className="min-w-0 flex-1 truncate">{o.name}</span>
                     <RoleBadge role={o.role} />
-                  </button>
+                  </DropdownMenuRadioItem>
                 ))}
-              </div>
-            </div>
-          )}
-          <Link
-            href="/organization"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
-          >
-            <UsersIcon className="size-4 text-zinc-500" />
-            Organization & members
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem asChild>
+          <Link href="/organization">
+            <UsersIcon className="size-4" />
+            Organization &amp; members
           </Link>
-          <Link
-            href="/account"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
-          >
-            <UserIcon className="size-4 text-zinc-500" />
-            Account & activity
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <UserIcon className="size-4" />
+            Account &amp; activity
           </Link>
-          <button
-            role="menuitem"
-            onClick={() => void logout()}
-            className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-red-600 transition hover:bg-red-500/10 dark:text-red-400"
-          >
-            <LogoutIcon className="size-4" />
-            Log out
-          </button>
-        </div>
-      )}
-    </div>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={() => void logout()}>
+          <LogoutIcon className="size-4" />
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

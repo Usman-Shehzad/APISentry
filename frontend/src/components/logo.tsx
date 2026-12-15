@@ -24,7 +24,7 @@ export function LogoMark({ className = "size-5" }: { className?: string }) {
 export function LogoTile({ size = "size-9", icon = "size-5" }: { size?: string; icon?: string }) {
   return (
     <span
-      className={`${size} grid shrink-0 place-items-center rounded-xl bg-linear-to-br from-accent to-accent-2 text-white shadow-lg shadow-indigo-500/30`}
+      className={`${size} grid shrink-0 place-items-center rounded-xl bg-linear-to-br from-brand to-brand-2 text-white shadow-lg shadow-indigo-500/30`}
     >
       <LogoMark className={icon} />
     </span>
@@ -37,7 +37,7 @@ export function Wordmark({ onDark = false }: { onDark?: boolean }) {
       API
       <span
         className={`bg-linear-to-r bg-clip-text text-transparent ${
-          onDark ? "from-indigo-300 to-cyan-300" : "from-accent to-accent-2"
+          onDark ? "from-indigo-300 to-cyan-300" : "from-brand to-brand-2"
         }`}
       >
         Sentry

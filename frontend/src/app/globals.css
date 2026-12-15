@@ -1,16 +1,54 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* APISentry theme. Colors are tokens: change them here and the whole app follows. */
+/* APISentry theme.
+   shadcn/ui reads semantic tokens (background, card, primary, muted, accent, border...). They are defined
+   once here from our palette. Dark mode follows the system setting (Tailwind's default `dark:` variant),
+   so there is no `.dark` class. `--brand` / `--brand-2` are our indigo-violet gradient colours; note that
+   shadcn's own `accent` means a subtle hover tint, not the brand colour. */
 :root {
   --background: #f5f6fb;
   --foreground: #12162b;
+  --card: #ffffff;
+  --card-foreground: #12162b;
+  --popover: #ffffff;
+  --popover-foreground: #12162b;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef8;
+  --secondary-foreground: #12162b;
+  --muted: #eceef8;
+  --muted-foreground: #656d8f;
+  --accent: #e8eafc;
+  --accent-foreground: #12162b;
+  --destructive: #e5484d;
+  --border: #dde1f0;
+  --input: #c3c9e0;
+  --ring: #6366f1;
+  --radius: 0.75rem;
+
+  --brand: #6366f1;
+  --brand-2: #8b5cf6;
   --surface: #ffffff;
-  --accent: #6366f1;
-  --accent-2: #8b5cf6;
-  --ring: rgb(99 102 241 / 0.35);
+  --ring-soft: rgb(99 102 241 / 0.35);
   --glow-a: rgb(99 102 241 / 0.14);
   --glow-b: rgb(34 211 238 / 0.10);
   --autofill-bg: #ffffff; /* must be opaque: it paints over the browser's autofill colour */
+
+  --chart-1: #6366f1;
+  --chart-2: #8b5cf6;
+  --chart-3: #22d3ee;
+  --chart-4: #f59e0b;
+  --chart-5: #f43f5e;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #12162b;
+  --sidebar-primary: #6366f1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8eafc;
+  --sidebar-accent-foreground: #12162b;
+  --sidebar-border: #dde1f0;
+  --sidebar-ring: #6366f1;
   color-scheme: light;
 }
 
@@ -18,12 +56,34 @@
   :root {
     --background: #0a0d1a;
     --foreground: #e8eaf6;
+    --card: #121629;
+    --card-foreground: #e8eaf6;
+    --popover: #121629;
+    --popover-foreground: #e8eaf6;
+    --secondary: #1b2040;
+    --secondary-foreground: #e8eaf6;
+    --muted: #1b2040;
+    --muted-foreground: #9199b8;
+    --accent: #1e2347;
+    --accent-foreground: #e8eaf6;
+    --destructive: #f87171;
+    --border: rgb(255 255 255 / 0.09);
+    --input: rgb(255 255 255 / 0.13);
+    --ring: #818cf8;
+
     --surface: #121629;
-    --ring: rgb(129 140 248 / 0.45);
+    --ring-soft: rgb(129 140 248 / 0.45);
     --glow-a: rgb(99 102 241 / 0.20);
     --glow-b: rgb(34 211 238 / 0.08);
     --autofill-bg: #121629;
-    color-scheme: dark; /* dark native controls, suggestion popups and scrollbars */
+
+    --sidebar: #0e1224;
+    --sidebar-foreground: #e8eaf6;
+    --sidebar-accent: #1e2347;
+    --sidebar-accent-foreground: #e8eaf6;
+    --sidebar-border: rgb(255 255 255 / 0.09);
+    --sidebar-ring: #818cf8;
+    color-scheme: dark;
   }
 }
 
@@ -31,11 +91,49 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
-  --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
+
 
 /* Re-tint the neutral scale toward blue-slate so every existing zinc-* utility picks up the theme. */
 @theme {
@@ -58,73 +156,48 @@ body {
     radial-gradient(60rem 30rem at 10% -10%, var(--glow-a), transparent 70%),
     radial-gradient(50rem 28rem at 100% 0%, var(--glow-b), transparent 70%);
   background-attachment: fixed;
-  color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--ring);
+  background: var(--ring-soft);
 }
 
 @layer components {
+  /* Plain-element equivalents of the shadcn Card / Button / Input, for markup not yet moved to those components. */
   .card {
-    @apply rounded-xl border border-zinc-200 bg-surface shadow-sm shadow-indigo-950/5 dark:border-zinc-800;
+    @apply rounded-xl bg-card text-card-foreground shadow-sm ring-1 shadow-indigo-950/5 ring-foreground/10;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg bg-linear-to-r from-accent to-accent-2 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm shadow-indigo-500/30 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:hover:brightness-100;
+    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-linear-to-r from-brand to-brand-2 px-3.5 text-sm font-medium text-white shadow-sm shadow-indigo-500/30 transition hover:brightness-110 active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
   }
 
   .input {
-    @apply w-full rounded-lg border border-zinc-300 bg-surface px-3 py-1.5 text-sm transition placeholder:text-zinc-400 dark:border-zinc-700;
+    @apply h-9 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50;
   }
-}
-
-/* Keyboard + mouse focus, consistent everywhere. */
-:is(input, select, textarea, button, a):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--ring);
-  outline: none;
 }
 
 /* Browser autofill / picked suggestions paint a light-blue or white background and force dark text.
    Cover it with an opaque inset shadow in our own colours and keep the text readable. */
-.input:-webkit-autofill,
-.input:-webkit-autofill:hover,
-.input:-webkit-autofill:focus,
-.input:-webkit-autofill:active,
-.input:autofill,
-.input:autofill:hover,
-.input:autofill:focus {
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input:autofill,
+input:autofill:hover,
+input:autofill:focus {
   -webkit-text-fill-color: var(--foreground);
   caret-color: var(--foreground);
   box-shadow: 0 0 0 1000px var(--autofill-bg) inset;
   transition: background-color 9999s ease-out 0s;
 }
-.input:-webkit-autofill:focus,
-.input:autofill:focus {
+input:-webkit-autofill:focus,
+input:autofill:focus {
   box-shadow:
     0 0 0 1000px var(--autofill-bg) inset,
-    0 0 0 3px var(--ring);
-}
-
-/* Tables: subtle header, row hover. */
-table thead th {
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-table tbody tr {
-  transition: background-color 0.15s;
-}
-table tbody tr:hover {
-  background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+    0 0 0 3px var(--ring-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -182,7 +255,7 @@ table tbody tr:hover {
 .auth-dark {
   --foreground: #eef0ff;
   --surface: rgb(255 255 255 / 0.06);
-  --ring: rgb(129 140 248 / 0.45);
+  --ring-soft: rgb(129 140 248 / 0.45);
   --autofill-bg: #151934; /* the translucent input fill, flattened over the dark panel */
   color-scheme: dark;
   color: var(--foreground);
@@ -206,8 +279,15 @@ table tbody tr:hover {
   background: rgb(129 140 248 / 0.5);
 }
 
-/* Table cells inside cards get breathing room (they used to sit flush with the card edge). */
-.card table th,
-.card table td {
-  padding: 0.75rem 1rem;
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }

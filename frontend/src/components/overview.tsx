@@ -110,7 +110,7 @@ export function Overview() {
           {methods.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800">
               {methods.map(([m, n]) => (
-                <span key={m} className="rounded-md bg-accent/10 px-2 py-1 font-mono text-accent dark:text-indigo-300">
+                <span key={m} className="rounded-md bg-brand/10 px-2 py-1 font-mono text-brand dark:text-indigo-300">
                   {m} {n}
                 </span>
               ))}
