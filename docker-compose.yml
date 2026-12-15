@@ -23,6 +23,13 @@ services:
       interval: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
   backend:
     build: ./backend
     environment:
@@ -30,8 +37,12 @@ services:
       DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
       SUPERADMIN_EMAIL: admin@example.com
       SUPERADMIN_PASSWORD: Admin@12345678
+      SCAN_EXECUTOR: celery  # scans run in the worker, not inside the web request
+      CELERY_BROKER_URL: redis://redis:6379/0
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "7001:7001"
@@ -41,6 +52,25 @@ services:
       timeout: 3s
       start_period: 10s
       retries: 10
+
+  worker:
+    build: ./backend
+    entrypoint: ["celery", "-A", "app.worker", "worker", "--loglevel=info", "--concurrency=2"]
+    environment:
+      ENVIRONMENT: dev
+      DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      backend:
+        condition: service_healthy  # the backend applies the database migrations when it starts
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.worker inspect ping -d celery@$$HOSTNAME"]
+      interval: 30s
+      timeout: 15s
+      start_period: 20s
+      retries: 3
 
   frontend:
     build:

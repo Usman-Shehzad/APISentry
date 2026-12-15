@@ -98,3 +98,29 @@ Before putting it anywhere reachable by anyone else:
 3. Change the Postgres credentials in `docker-compose.yml` from the `sentinel`/`sentinel` defaults.
 4. Keep `backend/.env` and any `.env` passed to Docker out of git (already git-ignored) and out of
    the built image (`.dockerignore` already excludes it).
+
+## Background scans (worker)
+
+Scans can run in a background worker so launching one returns immediately and progress updates live
+(queued → running → done, with a cancel button). This is controlled by `SCAN_EXECUTOR`:
+
+| Value | Behaviour |
+|---|---|
+| `inline` (default) | the scan runs inside the web request. No Redis needed: fine for local development |
+| `celery` | the scan is queued in Redis and run by a worker. This is what `docker compose` uses |
+
+With Docker nothing extra is needed: `docker compose up -d --build` starts Redis, the backend and a `worker`.
+
+To try it without Docker, start Redis and the worker yourself:
+
+```bash
+docker run -d --name apisentry-redis -p 6379:6379 redis:7-alpine
+cd backend && source .venv/bin/activate
+export SCAN_EXECUTOR=celery CELERY_BROKER_URL=redis://localhost:6379/0
+uvicorn app.main:app --port 7001 &                      # the API
+celery -A app.worker worker --loglevel=info             # the worker
+```
+
+Safety nets: a scan whose worker died is abandoned after `SCAN_STALE_MINUTES` (default 15) so nothing stays
+"running" forever; a single scan is stopped after `SCAN_TIME_LIMIT_SECONDS` (default 30 minutes); if Redis is
+unreachable the launch fails at once with a 503 and the scan is recorded as failed.
