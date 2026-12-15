@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, type AuthTestSummary } from "@/lib/api";
-import { buttonClass, ErrorText } from "@/components/ui";
+import { ErrorText } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 
 export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: number; authorized: boolean; canWrite: boolean; onDone: () => void }) {
   const [result, setResult] = useState<AuthTestSummary | null>(null);
@@ -27,7 +28,7 @@ export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: numbe
   return (
     <section className="card flex flex-col gap-3 p-4">
       <h2 className="font-medium">Authentication test</h2>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted-foreground">
         Calls each endpoint the spec marks as secured, using GET/HEAD only, with no token, a malformed token and a
         forged expired token. Any success response is reported with its evidence. Data-changing endpoints are never
         called.
@@ -39,9 +40,9 @@ export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: numbe
       )}
       {canWrite && (
         <div>
-          <button className={buttonClass} disabled={busy || !authorized} onClick={() => void run()}>
+          <Button disabled={busy || !authorized} onClick={() => void run()}>
             {busy ? "Testing…" : "Run authentication test"}
-          </button>
+          </Button>
         </div>
       )}
       <ErrorText message={error} />
@@ -52,12 +53,12 @@ export function AuthTest({ apiId, authorized, canWrite, onDone }: { apiId: numbe
             <strong className={result.findings ? "text-red-500" : ""}>{result.findings} issue(s)</strong>
             {result.resolved > 0 && `, ${result.resolved} resolved since last run`}.
           </p>
-          <p className="text-zinc-500">
+          <p className="text-muted-foreground">
             Skipped {result.skipped_mutating} data-changing and {result.skipped_unsecured} not marked as secured.
             {result.unreachable > 0 && ` ${result.unreachable} request(s) failed to connect.`}
           </p>
           {result.findings > 0 && (
-            <Link href="/findings" className="text-accent underline underline-offset-4">
+            <Link href="/findings" className="text-brand underline underline-offset-4">
               View findings →
             </Link>
           )}

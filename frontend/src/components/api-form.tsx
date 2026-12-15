@@ -3,7 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { api, type AuthType, type Environment } from "@/lib/api";
 import { usePermissions } from "@/components/org-provider";
-import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
+import { ErrorText, Field } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export const ENVIRONMENTS: Environment[] = ["dev", "staging", "prod", "lab"];
 export const AUTH_TYPES: AuthType[] = ["none", "bearer", "api_key", "basic"];
@@ -38,53 +44,65 @@ export function ApiForm({ onCreated, onCancel }: { onCreated: () => void; onCanc
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Name">
-        <input name="name" required maxLength={120} className={inputClass} placeholder="crAPI" />
+        <Input name="name" required maxLength={120} placeholder="crAPI" />
       </Field>
       <Field label="Base URL">
-        <input name="base_url" required className={inputClass} placeholder="http://localhost:8888" />
+        <Input name="base_url" required placeholder="http://localhost:8888" />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Environment">
-          <select name="environment" defaultValue="lab" className={inputClass}>
-            {ENVIRONMENTS.map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
+          <Select name="environment" defaultValue="lab">
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ENVIRONMENTS.map((v) => (
+                <SelectItem key={v} value={v}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
         <Field label="Auth type">
-          <select name="auth_type" defaultValue="none" className={inputClass}>
-            {AUTH_TYPES.map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
+          <Select name="auth_type" defaultValue="none">
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {AUTH_TYPES.map((v) => (
+                <SelectItem key={v} value={v}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
       </div>
       <Field label="Notes (optional)">
-        <textarea name="notes" rows={3} className={inputClass} />
+        <Textarea name="notes" rows={3} />
       </Field>
       {canAuthorize ? (
-        <label className="flex items-start gap-2.5 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
-          <input type="checkbox" name="authorized" className="mt-0.5" />
-          <span>
+        <Label className="items-start gap-3 rounded-xl border p-3 font-normal">
+          <Checkbox name="authorized" className="mt-0.5" />
+          <span className="text-sm">
             I own this API or have written authorization to test it
-            <span className="mt-0.5 block text-xs text-zinc-500">
+            <span className="mt-0.5 block text-xs text-muted-foreground">
               Required before any test traffic is sent. Your name and the time are recorded.
             </span>
           </span>
-        </label>
+        </Label>
       ) : (
-        <p className="rounded-xl border border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-800">
+        <p className="rounded-xl border p-3 text-xs text-muted-foreground">
           An admin must confirm authorization before this API can be tested.
         </p>
       )}
       <ErrorText message={error} />
       <div className="flex items-center justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="rounded-lg px-3.5 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800/60">
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
-        </button>
-        <button className={buttonClass} disabled={busy}>
-          {busy ? "Registering…" : "Register API"}
-        </button>
+        </Button>
+        <Button disabled={busy}>{busy ? "Registering…" : "Register API"}</Button>
       </div>
     </form>
   );

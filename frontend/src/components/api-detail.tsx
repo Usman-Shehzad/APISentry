@@ -2,18 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { AuthTest } from "@/components/auth-test";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Drawer } from "@/components/drawer";
 import { EndpointForm, METHODS } from "@/components/endpoint-form";
+import { FilterSelect } from "@/components/filter-select";
+import { IconAction } from "@/components/icon-action";
 import { PlusIcon, SearchIcon, TrashIcon } from "@/components/icons";
 import { JwtAnalyzer } from "@/components/jwt-analyzer";
 import { usePermissions } from "@/components/org-provider";
 import { SpecImport } from "@/components/spec-import";
-import { Badge, buttonClass, ErrorText, inputClass, MethodBadge } from "@/components/ui";
+import { Badge, ErrorText, MethodBadge } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type Tab = "endpoints" | "spec" | "tests";
+const th = "h-11 px-4 text-xs font-medium tracking-wider text-muted-foreground uppercase";
 
 export function ApiDetail({ id }: { id: number }) {
   const router = useRouter();
@@ -22,7 +31,7 @@ export function ApiDetail({ id }: { id: number }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const { canWrite, canAuthorize } = usePermissions();
 
-  const [tab, setTab] = useState<Tab>("endpoints");
+  const [tab, setTab] = useState("endpoints");
   const [drawer, setDrawer] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const [query, setQuery] = useState("");
@@ -59,21 +68,15 @@ export function ApiDetail({ id }: { id: number }) {
     }
   }
 
-  if (apiState.loading) return <div className="card h-48 animate-pulse" aria-busy />;
+  if (apiState.loading) return <Skeleton className="h-48 rounded-xl" />;
   if (apiState.error || !apiState.data) return <ErrorText message={apiState.error ?? "API not found"} />;
   const a = apiState.data;
-
-  const tabs: { key: Tab; label: string; count?: number }[] = [
-    { key: "endpoints", label: "Endpoints", count: list.length },
-    { key: "spec", label: "Specification" },
-    { key: "tests", label: "Security tests" },
-  ];
 
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="card flex flex-wrap items-start gap-4 p-5">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-accent to-accent-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
+      <div className="flex flex-wrap items-start gap-4 rounded-xl bg-card p-5 shadow-sm ring-1 ring-foreground/10">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white shadow-lg shadow-indigo-500/25">
           {a.name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
@@ -82,8 +85,8 @@ export function ApiDetail({ id }: { id: number }) {
             <Badge tone={a.authorized ? "green" : "red"}>{a.authorized ? "authorized" : "not authorized"}</Badge>
             <Badge tone="gray">{a.environment}</Badge>
           </div>
-          <p className="mt-1.5 truncate font-mono text-xs text-zinc-500">{a.base_url}</p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 truncate font-mono text-xs text-muted-foreground">{a.base_url}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
             {a.authorized && a.authorized_at
               ? `Authorization confirmed ${new Date(a.authorized_at).toLocaleString()}`
               : "Not authorized: no test traffic can be sent to this API"}
@@ -93,171 +96,179 @@ export function ApiDetail({ id }: { id: number }) {
         {canWrite && (
           <div className="flex flex-wrap items-center gap-2">
             {(a.authorized || canAuthorize) && (
-              <button
-                className="rounded-lg border border-zinc-300 px-3.5 py-1.5 text-sm transition hover:border-accent hover:text-accent dark:border-zinc-700"
-                onClick={() => void run(() => api.updateApi(id, { authorized: !a.authorized }), apiState.reload)}
+              <Button
+                variant="outline"
+                onClick={() =>
+                  void run(() => api.updateApi(id, { authorized: !a.authorized }), async () => {
+                    await apiState.reload();
+                    toast.success(a.authorized ? "Authorization revoked" : "API marked as authorized");
+                  })
+                }
               >
                 {a.authorized ? "Revoke authorization" : "Mark as authorized"}
-              </button>
+              </Button>
             )}
-            <button
-              className="rounded-lg border border-red-500/40 px-3.5 py-1.5 text-sm text-red-500 transition hover:bg-red-500 hover:text-white"
-              onClick={() => {
-                if (confirm(`Delete ${a.name} and all its endpoints?`)) void run(() => api.deleteApi(id), () => router.push("/apis"));
-              }}
+            <ConfirmAction
+              title={`Delete ${a.name}?`}
+              description="This permanently deletes the API with all of its endpoints, specification and findings."
+              confirmLabel="Delete API"
+              onConfirm={() =>
+                void run(() => api.deleteApi(id), () => {
+                  toast.success("API deleted");
+                  router.push("/apis");
+                })
+              }
             >
-              Delete
-            </button>
+              <Button variant="destructive">Delete</Button>
+            </ConfirmAction>
           </div>
         )}
       </div>
       <ErrorText message={actionError} />
 
-      {/* Tabs */}
-      <div role="tablist" className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
-              tab === t.key ? "border-accent text-accent dark:text-indigo-300" : "border-transparent text-zinc-500 hover:text-foreground"
-            }`}
-          >
-            {t.label}
-            {t.count !== undefined && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">{t.count}</span>}
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={setTab} className="gap-6">
+        <TabsList variant="line" className="h-auto w-full justify-start gap-2 border-b p-0">
+          <TabsTrigger value="endpoints" className="h-10 flex-none px-4">
+            Endpoints
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{list.length}</span>
+          </TabsTrigger>
+          <TabsTrigger value="spec" className="h-10 flex-none px-4">
+            Specification
+          </TabsTrigger>
+          <TabsTrigger value="tests" className="h-10 flex-none px-4">
+            Security tests
+          </TabsTrigger>
+        </TabsList>
 
-      {tab === "endpoints" && (
-        <section className="flex flex-col gap-4">
+        <TabsContent value="endpoints" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-72 flex-1 sm:max-w-xl">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search paths" aria-label="Search endpoints" className={`${inputClass} pl-9`} />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search paths" aria-label="Search endpoints" className="pl-9" />
             </div>
-            <select aria-label="Method" className={`${inputClass} w-48`} value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value="">All methods</option>
-              {METHODS.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-            <select aria-label="Authentication" className={`${inputClass} w-48`} value={auth} onChange={(e) => setAuth(e.target.value)}>
-              <option value="">Any auth</option>
-              <option value="yes">Secured</option>
-              <option value="no">No auth</option>
-              <option value="unknown">Unknown</option>
-            </select>
-            <select aria-label="Specification status" className={`${inputClass} w-48`} value={spec} onChange={(e) => setSpec(e.target.value)}>
-              <option value="">Any spec status</option>
-              <option value="documented">Documented</option>
-              <option value="undocumented">Undocumented</option>
-            </select>
+            <FilterSelect label="Method" value={method} onChange={setMethod} allLabel="All methods" options={METHODS} className="w-48" />
+            <FilterSelect
+              label="Authentication"
+              value={auth}
+              onChange={setAuth}
+              allLabel="Any auth"
+              className="w-48"
+              options={[
+                { value: "yes", label: "Secured" },
+                { value: "no", label: "No auth" },
+                { value: "unknown", label: "Unknown" },
+              ]}
+            />
+            <FilterSelect
+              label="Specification status"
+              value={spec}
+              onChange={setSpec}
+              allLabel="Any spec status"
+              className="w-48"
+              options={[
+                { value: "documented", label: "Documented" },
+                { value: "undocumented", label: "Undocumented" },
+              ]}
+            />
             {filtering && (
-              <button onClick={clear} className="text-sm text-accent underline-offset-4 hover:underline">
+              <Button variant="link" onClick={clear} className="px-1">
                 Clear
-              </button>
+              </Button>
             )}
             <div className="ml-auto flex items-center gap-4">
-              <span className="text-sm text-zinc-500">
+              <span className="text-sm text-muted-foreground">
                 {filtering ? `${filtered.length} of ${list.length}` : list.length} endpoint{list.length === 1 ? "" : "s"}
               </span>
               {canWrite && (
-                <button className={`${buttonClass} gap-1.5`} onClick={() => setDrawer(true)}>
+                <Button onClick={() => setDrawer(true)}>
                   <PlusIcon className="size-4" />
                   Add endpoint
-                </button>
+                </Button>
               )}
             </div>
           </div>
           <ErrorText message={endpoints.error} />
 
           {!list.length ? (
-            <div className="card flex flex-col items-center gap-2 px-6 py-14 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-xl bg-card px-6 py-14 text-center ring-1 ring-foreground/10">
               <p className="font-medium">No endpoints yet</p>
-              <p className="max-w-sm text-sm text-zinc-500">Import an OpenAPI specification, or add endpoints by hand.</p>
+              <p className="max-w-sm text-sm text-muted-foreground">Import an OpenAPI specification, or add endpoints by hand.</p>
               <div className="mt-2 flex gap-2">
-                <button className="rounded-lg border border-zinc-300 px-3.5 py-1.5 text-sm hover:border-accent hover:text-accent dark:border-zinc-700" onClick={() => setTab("spec")}>
+                <Button variant="outline" onClick={() => setTab("spec")}>
                   Import a spec
-                </button>
-                {canWrite && (
-                  <button className={buttonClass} onClick={() => setDrawer(true)}>
-                    Add endpoint
-                  </button>
-                )}
+                </Button>
+                {canWrite && <Button onClick={() => setDrawer(true)}>Add endpoint</Button>}
               </div>
             </div>
           ) : !filtered.length ? (
-            <div className="card px-6 py-12 text-center text-sm text-zinc-500">
+            <div className="rounded-xl bg-card px-6 py-12 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
               No endpoints match your search.{" "}
-              <button onClick={clear} className="text-accent underline-offset-4 hover:underline">
+              <Button variant="link" onClick={clear} className="px-1">
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
-            <div className="card overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-zinc-500">
-                  <tr>
-                    <th>Method</th>
-                    <th>Path</th>
-                    <th>Auth</th>
-                    <th>Source</th>
-                    <th>Spec</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className={th}>Method</TableHead>
+                    <TableHead className={th}>Path</TableHead>
+                    <TableHead className={th}>Auth</TableHead>
+                    <TableHead className={th}>Source</TableHead>
+                    <TableHead className={th}>Spec</TableHead>
+                    <TableHead className={th} />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filtered.map((ep) => (
-                    <tr key={ep.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                      <td>
+                    <TableRow key={ep.id}>
+                      <TableCell className="px-4 py-3">
                         <MethodBadge method={ep.method} />
-                      </td>
-                      <td className="font-mono text-xs">{ep.path}</td>
-                      <td>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 font-mono text-xs">{ep.path}</TableCell>
+                      <TableCell className="px-4 py-3">
                         <Badge tone={ep.auth_required === null ? "gray" : ep.auth_required ? "green" : "red"}>
                           {ep.auth_required === null ? "unknown" : ep.auth_required ? "secured" : "no auth"}
                         </Badge>
-                      </td>
-                      <td className="text-zinc-600 dark:text-zinc-400">{ep.source}</td>
-                      <td>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-muted-foreground">{ep.source}</TableCell>
+                      <TableCell className="px-4 py-3">
                         <Badge tone={ep.spec_status === "documented" ? "green" : "medium"}>{ep.spec_status}</Badge>
-                      </td>
-                      <td className="text-right">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
                         {canWrite && (
-                          <button
-                            aria-label={`Remove ${ep.method} ${ep.path}`}
-                            title="Remove"
-                            className="grid size-8 place-items-center rounded-lg text-zinc-400 transition hover:bg-red-500/10 hover:text-red-500"
-                            onClick={() => {
-                              if (confirm(`Remove ${ep.method} ${ep.path}?`)) void run(() => api.deleteEndpoint(id, ep.id), endpoints.reload);
-                            }}
+                          <ConfirmAction
+                            title="Remove this endpoint?"
+                            description={`${ep.method} ${ep.path} will be removed from the inventory.`}
+                            confirmLabel="Remove"
+                            onConfirm={() => void run(() => api.deleteEndpoint(id, ep.id), endpoints.reload)}
                           >
-                            <TrashIcon className="size-4" />
-                          </button>
+                            <IconAction label={`Remove ${ep.method} ${ep.path}`} destructive>
+                              <TrashIcon className="size-4" />
+                            </IconAction>
+                          </ConfirmAction>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
-        </section>
-      )}
+        </TabsContent>
 
-      {tab === "spec" && (
-        <SpecImport apiId={id} baseUrl={a.base_url} authorized={a.authorized} canWrite={canWrite} onImported={endpoints.reload} />
-      )}
+        <TabsContent value="spec">
+          <SpecImport apiId={id} baseUrl={a.base_url} authorized={a.authorized} canWrite={canWrite} onImported={endpoints.reload} />
+        </TabsContent>
 
-      {tab === "tests" && (
-        <div className="grid items-start gap-6 xl:grid-cols-2">
-          <AuthTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={endpoints.reload} />
-          <JwtAnalyzer apiId={id} authorized={a.authorized} canWrite={canWrite} endpoints={list} onDone={() => {}} />
-        </div>
-      )}
+        <TabsContent value="tests">
+          <div className="grid items-start gap-6 xl:grid-cols-2">
+            <AuthTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={endpoints.reload} />
+            <JwtAnalyzer apiId={id} authorized={a.authorized} canWrite={canWrite} endpoints={list} onDone={() => {}} />
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <Drawer open={drawer} onClose={closeDrawer} title="Add an endpoint" description="Record an endpoint that is not in the specification.">
         <EndpointForm
@@ -265,6 +276,7 @@ export function ApiDetail({ id }: { id: number }) {
           onCancel={closeDrawer}
           onAdded={() => {
             closeDrawer();
+            toast.success("Endpoint added");
             void endpoints.reload();
           }}
         />

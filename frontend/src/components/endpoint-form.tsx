@@ -2,20 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { api, type HttpMethod } from "@/lib/api";
-import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
+import { ErrorText, Field } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
 /** Add-endpoint form, one column so it fits the slide-over drawer. */
-export function EndpointForm({
-  apiId,
-  onAdded,
-  onCancel,
-}: {
-  apiId: number;
-  onAdded: () => void;
-  onCancel: () => void;
-}) {
+export function EndpointForm({ apiId, onAdded, onCancel }: { apiId: number; onAdded: () => void; onCancel: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,30 +36,40 @@ export function EndpointForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Method">
-        <select name="method" className={inputClass}>
-          {METHODS.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
+        <Select name="method" defaultValue="GET">
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {METHODS.map((m) => (
+              <SelectItem key={m} value={m}>
+                {m}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </Field>
       <Field label="Path">
-        <input name="path" required className={`${inputClass} font-mono`} placeholder="/api/v1/users/{id}/orders" />
+        <Input name="path" required className="font-mono" placeholder="/api/v1/users/{id}/orders" />
       </Field>
       <Field label="Does it require authentication?">
-        <select name="auth_required" defaultValue="unknown" className={inputClass}>
-          <option value="unknown">Unknown</option>
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
-        </select>
+        <Select name="auth_required" defaultValue="unknown">
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="unknown">Unknown</SelectItem>
+            <SelectItem value="yes">Yes</SelectItem>
+            <SelectItem value="no">No</SelectItem>
+          </SelectContent>
+        </Select>
       </Field>
       <ErrorText message={error} />
       <div className="flex items-center justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="rounded-lg px-3.5 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800/60">
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
-        </button>
-        <button className={buttonClass} disabled={busy}>
-          {busy ? "Adding…" : "Add endpoint"}
-        </button>
+        </Button>
+        <Button disabled={busy}>{busy ? "Adding…" : "Add endpoint"}</Button>
       </div>
     </form>
   );

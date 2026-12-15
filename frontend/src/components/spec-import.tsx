@@ -4,7 +4,9 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, type AnalysisSummary, type ImportResult, type Severity } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { Badge, buttonClass, ErrorText, inputClass } from "@/components/ui";
+import { Badge, ErrorText } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 
@@ -89,14 +91,14 @@ export function SpecImport({
     <section className="flex flex-col gap-3 card p-4">
       <h2 className="font-medium">OpenAPI specification</h2>
       {spec.data ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           Current: <strong>{spec.data.title}</strong> v{spec.data.version}{" "}
           (OpenAPI {spec.data.spec_version}), imported{" "}
           {new Date(spec.data.imported_at).toLocaleString()}
         </p>
       ) : (
         !spec.loading && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             No specification imported yet.
           </p>
         )
@@ -107,33 +109,23 @@ export function SpecImport({
             onSubmit={submitFile}
             className="flex flex-wrap items-center gap-3"
           >
-            <input
-              type="file"
-              name="file"
-              accept=".json,.yaml,.yml,application/json"
-              className="text-sm"
-            />
-            <button className={buttonClass} disabled={busy}>
+            <Input type="file" name="file" accept=".json,.yaml,.yml,application/json" className="max-w-xs cursor-pointer" />
+            <Button disabled={busy}>
               {busy
                 ? "Importing…"
                 : spec.data
                   ? "Re-import file"
                   : "Import file"}
-            </button>
+            </Button>
           </form>
           <form onSubmit={submitUrl} className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-3">
-              <input
-                name="url"
-                disabled={!authorized}
-                placeholder={`${baseUrl}/openapi.json`}
-                className={`${inputClass} max-w-md font-mono text-xs`}
-              />
-              <button className={buttonClass} disabled={busy || !authorized}>
+              <Input name="url" disabled={!authorized} placeholder={`${baseUrl}/openapi.json`} className="max-w-md font-mono text-xs" />
+              <Button disabled={busy || !authorized}>
                 Import from URL
-              </button>
+              </Button>
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-muted-foreground">
               {authorized
                 ? `The URL must be on the same host and port as ${baseUrl}.`
                 : "Mark the API as authorized to fetch a specification from its URL."}
@@ -143,10 +135,10 @@ export function SpecImport({
       )}
       {canWrite && spec.data && (
         <div className="flex flex-wrap items-center gap-3">
-          <button className={buttonClass} disabled={busy} onClick={() => void reanalyze()}>
+          <Button disabled={busy} onClick={() => void reanalyze()}>
             Re-run security analysis
-          </button>
-          <span className="text-xs text-zinc-500">Static checks on the imported spec. No traffic is sent to the API.</span>
+          </Button>
+          <span className="text-xs text-muted-foreground">Static checks on the imported spec. No traffic is sent to the API.</span>
         </div>
       )}
       <ErrorText message={error ?? spec.error} />
@@ -158,7 +150,7 @@ export function SpecImport({
             documented.
           </p>
           {Object.keys(result.security_schemes).length > 0 && (
-            <p className="text-zinc-600 dark:text-zinc-400">
+            <p className="text-muted-foreground">
               Security schemes:{" "}
               {Object.entries(result.security_schemes)
                 .map(([name, type]) => `${name} (${type})`)
@@ -173,10 +165,10 @@ export function SpecImport({
         </div>
       )}
       {analysis && (
-        <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800" role="status">
+        <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm" role="status">
           <p className="font-medium">
             Security analysis: {analysis.findings} finding(s)
-            <span className="font-normal text-zinc-500">
+            <span className="font-normal text-muted-foreground">
               {" "}
               · {analysis.created} new, {analysis.updated} already known, {analysis.resolved} resolved
             </span>
@@ -188,7 +180,7 @@ export function SpecImport({
               </Badge>
             ))}
           </div>
-          <Link href="/findings" className="w-fit text-accent underline underline-offset-4">
+          <Link href="/findings" className="w-fit text-brand underline underline-offset-4">
             View findings →
           </Link>
         </div>
