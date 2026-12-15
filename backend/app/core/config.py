@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://localhost:6379/0"
     scan_stale_minutes: int = 15  # a queued/running scan with no heartbeat for this long is abandoned
     scan_time_limit_seconds: int = 1800  # hard cap on one scan inside the worker
+    schedule_min_interval_minutes: int = 15  # scheduled scans may not run more often than this
 
     # Bootstrap platform administrator, created on startup if missing (leave the email empty to disable).
     superadmin_email: str = ""

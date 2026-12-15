@@ -4,6 +4,7 @@ Start with:  celery -A app.worker worker --loglevel=info
 """
 
 import logging
+from datetime import UTC, datetime
 
 import httpx
 from celery import Celery
@@ -30,6 +31,11 @@ celery_app.conf.update(
 )
 
 
+celery_app.conf.beat_schedule = {
+    "tick-schedules": {"task": "apisentry.tick_schedules", "schedule": 60.0},
+}
+
+
 def make_client() -> httpx.Client:
     return httpx.Client(timeout=15.0, follow_redirects=False)
 
@@ -46,6 +52,16 @@ def execute_scan(run_id: int) -> None:
             log.exception("Scan %s crashed in the worker", run_id)
             db.rollback()
             service.fail_run(db, run_id, "The scan crashed in the worker; see its logs")
+
+
+@celery_app.task(name="apisentry.tick_schedules")
+def tick_schedules() -> int:
+    """Run by celery beat every minute: launch the scans that are due."""
+    from app.modules.scans import jobs
+    from app.modules.schedules import service as schedules
+
+    with SessionLocal() as db:
+        return schedules.run_due(db, datetime.now(UTC), jobs.enqueue)
 
 
 @worker_ready.connect

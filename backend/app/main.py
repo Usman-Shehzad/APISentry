@@ -25,6 +25,7 @@ from app.modules.organizations.router import router as organizations_router
 from app.modules.scans.router import org_router as scans_org_router
 from app.modules.scans.router import retest_router as scans_retest_router
 from app.modules.scans.router import router as scans_router
+from app.modules.schedules.router import router as schedules_router
 
 
 @asynccontextmanager
@@ -61,5 +62,6 @@ app.include_router(bola_run_router, dependencies=_protected)
 app.include_router(scans_router, dependencies=_protected)
 app.include_router(scans_org_router, dependencies=_protected)
 app.include_router(scans_retest_router, dependencies=_protected)
+app.include_router(schedules_router, dependencies=_protected)
 app.include_router(jwt_router, dependencies=_protected)
 app.include_router(findings_router, dependencies=_protected)
