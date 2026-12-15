@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { categoryLabel } from "@/lib/audit";
 import {
   ChartContainer,
@@ -125,6 +125,30 @@ export function MethodBars({ data }: { data: Record<string, number> }) {
         <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.4 }} content={<ChartTooltipContent hideLabel />} />
         <Bar dataKey="n" fill="var(--color-n)" radius={[4, 4, 0, 0]} />
       </BarChart>
+    </ChartContainer>
+  );
+}
+
+const TREND_ORDER = ["critical", "high", "medium", "low", "info"] as const;
+
+/** Open findings per day, stacked by severity. */
+export function TrendChart({ data }: { data: { date: string; open_total: number; by_severity: Record<string, number> }[] }) {
+  const rows = data.map((p) => ({ date: p.date, ...Object.fromEntries(TREND_ORDER.map((s) => [s, p.by_severity[s] ?? 0])) }));
+  const config = Object.fromEntries(
+    TREND_ORDER.map((s) => [s, { label: s.charAt(0).toUpperCase() + s.slice(1), color: SEVERITY_COLORS[s] }]),
+  ) satisfies ChartConfig;
+  return (
+    <ChartContainer config={config} className="h-56 w-full">
+      <AreaChart data={rows} margin={{ left: -20, right: 4, top: 8 }}>
+        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={fmtDay} />
+        <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={44} />
+        <ChartTooltip content={<ChartTooltipContent labelFormatter={(_, p) => fmtDay(String(p?.[0]?.payload?.date))} />} />
+        {TREND_ORDER.map((s) => (
+          <Area key={s} dataKey={s} type="monotone" stackId="open" stroke={SEVERITY_COLORS[s]} fill={SEVERITY_COLORS[s]} fillOpacity={0.35} />
+        ))}
+        <ChartLegend content={<ChartLegendContent />} />
+      </AreaChart>
     </ChartContainer>
   );
 }

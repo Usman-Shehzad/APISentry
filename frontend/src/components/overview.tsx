@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
-import { MethodBars, SeverityDonut } from "@/components/charts";
+import { MethodBars, SeverityDonut, TrendChart } from "@/components/charts";
 import { BugIcon, CheckIcon, ServerIcon, ShieldIcon } from "@/components/icons";
 import { ErrorText } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,7 @@ function OverviewSkeleton() {
 export function Overview() {
   const { data, error, loading } = useFetch(api.summary);
   const findings = useFetch(api.findingsSummary);
+  const trend = useFetch(() => api.scanTrend(30));
   if (error) return <ErrorText message={error} />;
   if (loading || !data) return <OverviewSkeleton />;
 
@@ -75,6 +76,18 @@ export function Overview() {
         <Stat href="/apis" label="Endpoints" value={data.total_endpoints} icon={<CheckIcon />} tint="bg-sky-500/12 text-sky-500" />
         <Stat href="/findings" label="Unresolved findings" value={total} icon={<BugIcon />} tint="bg-rose-500/12 text-rose-500" warn />
       </div>
+
+      {trend.data?.some((p) => p.open_total > 0) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Open findings over time</CardTitle>
+            <CardDescription>From each API&apos;s latest scan, last 30 days.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TrendChart data={trend.data} />
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">

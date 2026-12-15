@@ -83,6 +83,12 @@ export function FindingDetail({
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={f.severity}>{f.severity}</Badge>
           <StatusBadge status={f.status} />
+          {f.regression_count > 0 && f.status !== "fixed" && (
+            <Badge tone="red">
+              regressed{f.regression_count > 1 ? ` ×${f.regression_count}` : ""}
+              {f.regressed_at ? ` · ${new Date(f.regressed_at).toLocaleDateString()}` : ""}
+            </Badge>
+          )}
         </div>
         <Title className={compact ? "text-lg font-semibold leading-snug" : "text-2xl font-semibold"}>{f.title}</Title>
         {f.method && f.path && (

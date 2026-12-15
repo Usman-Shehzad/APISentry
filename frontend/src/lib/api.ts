@@ -80,9 +80,48 @@ export interface ScanModuleResult {
 
 export type ScanStatus = "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
 
+export interface ChangeItem {
+  id: number;
+  title: string;
+  severity: Severity;
+  method: string | null;
+  path: string | null;
+}
+
+export interface ScanChanges {
+  new: number;
+  resolved: number;
+  regressed: number;
+  still_open: number;
+  new_items: ChangeItem[];
+  resolved_items: ChangeItem[];
+  regressed_items: ChangeItem[];
+  open_total: number;
+  by_severity: Record<string, number>;
+}
+
+export interface ScanSchedule {
+  id: number;
+  api_id: number;
+  enabled: boolean;
+  cron: string;
+  modules: string[];
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_run_id: number | null;
+}
+
+export interface TrendPoint {
+  date: string;
+  open_total: number;
+  by_severity: Record<string, number>;
+}
+
 export interface ScanRun {
   id: number;
   api_id: number;
+  trigger: "manual" | "schedule" | "retest";
+  changes: ScanChanges | null;
   status: ScanStatus;
   modules: string[];
   results: ScanModuleResult[];
@@ -186,6 +225,8 @@ export interface Finding {
   confidence: "low" | "medium" | "high";
   owasp_category: string | null;
   status: FindingStatus;
+  regressed_at: string | null;
+  regression_count: number;
   first_seen_at: string;
   last_seen_at: string;
   updated_at: string;
@@ -451,6 +492,11 @@ export const api = {
   launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
   listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),
   cancelScan: (apiId: number, runId: number) => request<ScanRun>(`/apis/${apiId}/scans/${runId}/cancel`, { method: "POST" }),
+  getSchedule: (apiId: number) => request<ScanSchedule | null>(`/apis/${apiId}/schedule`),
+  saveSchedule: (apiId: number, body: { enabled: boolean; cron: string; modules: string[] }) =>
+    request<ScanSchedule>(`/apis/${apiId}/schedule`, json("PUT", body)),
+  deleteSchedule: (apiId: number) => request<void>(`/apis/${apiId}/schedule`, { method: "DELETE" }),
+  scanTrend: (days = 30) => request<TrendPoint[]>(`/scans/trend?days=${days}`),
   recentScans: (limit = 8) => request<ScanRunWithApi[]>(`/scans/recent?limit=${limit}`),
   retestFinding: (id: number) => request<RetestResult>(`/findings/${id}/retest`, { method: "POST" }),
   analyzeSpec: (apiId: number) => request<AnalysisSummary>(`/apis/${apiId}/analysis`, { method: "POST" }),

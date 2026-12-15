@@ -128,7 +128,7 @@ export function FindingList() {
                   <TableCell className={`${tdClass} font-mono text-xs text-muted-foreground`}>{f.method && f.path ? `${f.method} ${f.path}` : "—"}</TableCell>
                   <TableCell className={`${tdClass} text-muted-foreground`}>{apiNames.get(f.api_id) ?? f.api_id}</TableCell>
                   <TableCell className={tdClass}>
-                    <StatusBadge status={f.status} />
+                    <span className="flex items-center gap-1.5"><StatusBadge status={f.status} />{f.regression_count > 0 && f.status !== "fixed" && <Badge tone="red">regressed</Badge>}</span>
                   </TableCell>
                   <TableCell className={`${tdClass} text-right`}>
                     <IconAction label={`View details of finding: ${f.title}`} onClick={() => setSelected(f.id)}>

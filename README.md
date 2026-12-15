@@ -124,3 +124,14 @@ celery -A app.worker worker --loglevel=info             # the worker
 Safety nets: a scan whose worker died is abandoned after `SCAN_STALE_MINUTES` (default 15) so nothing stays
 "running" forever; a single scan is stopped after `SCAN_TIME_LIMIT_SECONDS` (default 30 minutes); if Redis is
 unreachable the launch fails at once with a 503 and the scan is recorded as failed.
+
+### Scheduled scans
+
+Each API can have one recurring scan (API → Scan tab → *Scheduled scans*; daily, weekly or a custom cron, in UTC).
+It needs the `worker` **and** the `scheduler` service (celery beat), both started by `docker compose up`. Without
+Docker, run beat next to the worker: `celery -A app.worker beat --loglevel=info`. The inline executor has no
+scheduler. Schedules cannot fire more often than `SCHEDULE_MIN_INTERVAL_MINUTES` (default 15); if the API already
+has a scan running the tick is skipped, and after downtime you get one catch-up scan, not a burst.
+
+Every finished scan stores what changed since the last one (new, resolved, regressed, still open). A finding that was
+marked fixed and is detected again is reopened and flagged *regressed*.

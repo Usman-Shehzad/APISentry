@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api, type ScanRun } from "@/lib/api";
 import { useFetch } from "@/lib/use-fetch";
 import { isActive, MODULE_LABELS, ScanProgress, ScanStatusBadge, useScanPolling } from "@/components/scan-progress";
+import { ScheduleEditor } from "@/components/schedule-editor";
 import { Badge, ErrorText, Section, tdClass, thClass } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -90,6 +91,8 @@ export function ScanPanel({ apiId, authorized, canWrite }: { apiId: number; auth
         </div>
       </Section>
 
+      <ScheduleEditor apiId={apiId} canWrite={canWrite} />
+
       <Section title="Scan history" description="Recent runs for this API, newest first.">
         {!history.data?.length ? (
           <p className="text-sm text-muted-foreground">No scans yet.</p>
@@ -101,13 +104,14 @@ export function ScanPanel({ apiId, authorized, canWrite }: { apiId: number; auth
                   <TableHead className={thClass}>When</TableHead>
                   <TableHead className={thClass}>Status</TableHead>
                   <TableHead className={thClass}>Modules</TableHead>
+                  <TableHead className={thClass}>Changes</TableHead>
                   <TableHead className={`${thClass} text-right`}>New findings</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {history.data.map((run) => (
                   <TableRow key={run.id}>
-                    <TableCell className={`${tdClass} text-muted-foreground`}>{new Date(run.started_at).toLocaleString()}</TableCell>
+                    <TableCell className={`${tdClass} text-muted-foreground`}>{new Date(run.started_at).toLocaleString()}{run.trigger === "schedule" && <Badge tone="low" className="ml-2">scheduled</Badge>}</TableCell>
                     <TableCell className={tdClass}><ScanStatusBadge status={run.status} /></TableCell>
                     <TableCell className={tdClass}>
                       <span className="flex flex-wrap gap-1">
@@ -115,6 +119,16 @@ export function ScanPanel({ apiId, authorized, canWrite }: { apiId: number; auth
                           <Badge key={r.module} tone={MOD_TONE[r.status]}>{r.module}</Badge>
                         ))}
                       </span>
+                    </TableCell>
+                    <TableCell className={tdClass}>
+                      {run.changes && !isActive(run.status) ? (
+                        <span className="flex flex-wrap gap-1">
+                          {run.changes.new > 0 && <Badge tone="high">{run.changes.new} new</Badge>}
+                          {run.changes.regressed > 0 && <Badge tone="red">{run.changes.regressed} regressed</Badge>}
+                          {run.changes.resolved > 0 && <Badge tone="green">{run.changes.resolved} resolved</Badge>}
+                          {run.changes.new + run.changes.regressed + run.changes.resolved === 0 && <span className="text-xs text-muted-foreground">no change</span>}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className={`${tdClass} text-right font-medium`}>{run.findings_created}</TableCell>
                   </TableRow>

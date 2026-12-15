@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { api, type ScanRun, type ScanStatus } from "@/lib/api";
+import { api, type ScanChanges, type ScanRun, type ScanStatus } from "@/lib/api";
 import { Badge, ErrorText } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -54,6 +55,49 @@ export function useScanPolling(runs: ScanRun[] | null | undefined, reload: () =>
   }, [anyActive, reload]);
 }
 
+const CHANGE_GROUPS = [
+  { key: "new", label: "New", tone: "high" },
+  { key: "regressed", label: "Regressed", tone: "red" },
+  { key: "resolved", label: "Resolved", tone: "green" },
+  { key: "still_open", label: "Still open", tone: "gray" },
+] as const;
+
+/** What a finished run changed compared with the one before: counts, plus the findings behind them. */
+export function ScanChangesView({ changes }: { changes: ScanChanges }) {
+  const lists = [
+    { label: "New", items: changes.new_items, shown: changes.new },
+    { label: "Regressed (fixed before, back again)", items: changes.regressed_items, shown: changes.regressed },
+    { label: "Resolved", items: changes.resolved_items, shown: changes.resolved },
+  ].filter((l) => l.items.length > 0);
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {CHANGE_GROUPS.map((g) => (
+          <Badge key={g.key} tone={changes[g.key] > 0 ? g.tone : "gray"}>
+            {changes[g.key]} {g.label.toLowerCase()}
+          </Badge>
+        ))}
+        <span className="ml-auto text-muted-foreground">{changes.open_total} open in total</span>
+      </div>
+      {lists.map((l) => (
+        <div key={l.label} className="flex flex-col gap-1">
+          <p className="text-xs font-medium text-muted-foreground">{l.label}</p>
+          <ul className="flex flex-col gap-1 text-sm">
+            {l.items.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-2">
+                <Badge tone={i.severity}>{i.severity}</Badge>
+                <Link href={`/findings/${i.id}`} className="underline-offset-4 hover:underline">{i.title}</Link>
+                {i.method && i.path && <span className="font-mono text-xs text-muted-foreground">{i.method} {i.path}</span>}
+              </li>
+            ))}
+            {l.shown > l.items.length && <li className="text-xs text-muted-foreground">…and {l.shown - l.items.length} more</li>}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type ModuleState = "pending" | "running" | "ok" | "skipped" | "failed";
 
 const STATE_TONE = { pending: "gray", running: "low", ok: "green", skipped: "gray", failed: "red" } as const;
@@ -88,6 +132,7 @@ export function ScanProgress({ run, apiId, canWrite, onChanged }: { run: ScanRun
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <ScanStatusBadge status={run.status} />
         <span className="text-muted-foreground">{new Date(run.started_at).toLocaleString()}</span>
+        {run.trigger === "schedule" && <Badge tone="low">scheduled</Badge>}
         {active && <span className="text-muted-foreground">{run.results.length} of {run.modules.length} modules done</span>}
         {!active && (
           <span className="ml-auto text-muted-foreground">
@@ -120,6 +165,7 @@ export function ScanProgress({ run, apiId, canWrite, onChanged }: { run: ScanRun
             </li>
           ))}
       </ul>
+      {!active && run.changes && <ScanChangesView changes={run.changes} />}
       <ErrorText message={error} />
     </div>
   );
