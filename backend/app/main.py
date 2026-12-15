@@ -22,6 +22,7 @@ from app.modules.invitations.router import router as invitations_router
 from app.modules.jwtlab.router import router as jwt_router
 from app.modules.openapi.router import router as openapi_router
 from app.modules.organizations.router import router as organizations_router
+from app.modules.scans.router import router as scans_router
 
 
 @asynccontextmanager
@@ -55,5 +56,6 @@ app.include_router(authtest_router, dependencies=_protected)
 app.include_router(bola_router, dependencies=_protected)
 app.include_router(bola_refs_router, dependencies=_protected)
 app.include_router(bola_run_router, dependencies=_protected)
+app.include_router(scans_router, dependencies=_protected)
 app.include_router(jwt_router, dependencies=_protected)
 app.include_router(findings_router, dependencies=_protected)

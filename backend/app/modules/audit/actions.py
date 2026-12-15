@@ -19,6 +19,7 @@ class Action:
     OBJECTREF_CREATED = "objectref.created"
     OBJECTREF_DELETED = "objectref.deleted"
     BOLA_TEST_RUN = "bola.run"
+    SCAN_LAUNCHED = "scan.launched"
     FINDING_STATUS_CHANGED = "finding.status_changed"
     ORG_CREATED = "org.created"
     ORG_RENAMED = "org.renamed"
@@ -30,4 +31,4 @@ class Action:
     INVITATION_ACCEPTED = "invitation.accepted"
 
 
-CATEGORIES = ["api", "identity", "objectref", "bola", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]
+CATEGORIES = ["api", "identity", "objectref", "bola", "scan", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]

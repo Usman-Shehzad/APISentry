@@ -1,0 +1,32 @@
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+MODULES = ("spec", "auth", "bola")
+Module = Literal["spec", "auth", "bola"]
+
+
+class ScanCreate(BaseModel):
+    # Which engines to run; default is all applicable. Unknown names are rejected by the router.
+    modules: list[Module] = list(MODULES)
+
+
+class ModuleResult(BaseModel):
+    module: str
+    status: str  # ok | skipped | failed
+    message: str | None = None
+    summary: dict[str, Any] | None = None
+
+
+class ScanRunRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    api_id: int
+    status: str
+    results: list[ModuleResult]
+    findings_created: int
+    findings_resolved: int
+    started_at: datetime
+    finished_at: datetime | None
