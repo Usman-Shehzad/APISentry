@@ -21,6 +21,8 @@ from app.modules.bola import service as bola
 from app.modules.findings.models import Finding
 from app.modules.inventory.models import Api
 from app.modules.notifications import service as notifications
+from app.modules.ratelimit import service as ratelimit
+from app.modules.ratelimit.schemas import RateLimitRequest
 from app.modules.scans.models import ACTIVE, FINISHED, QUEUED, RUNNING, ScanRun
 from app.modules.scans.schemas import ModuleResult
 
@@ -85,7 +87,28 @@ def _run_authz(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     return ModuleResult(module="authz", status="ok", summary=s.model_dump())
 
 
-_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz}
+def _run_ratelimit(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
+    if not api.authorized:
+        return ModuleResult(module="ratelimit", status="skipped", message="API is not authorized for testing")
+    saved = ratelimit.get_check(db, api)
+    if saved is None:
+        return ModuleResult(module="ratelimit", status="skipped", message="Run the rate-limit check once to choose an endpoint")
+    request = RateLimitRequest(endpoint_id=saved.endpoint_id, identity_id=saved.identity_id, requests=saved.requests)
+    try:
+        check = ratelimit.run_check(db, api, request, client)
+    except ratelimit.CooldownError:
+        return ModuleResult(module="ratelimit", status="skipped", message="Tested moments ago")
+    except (ratelimit.UnknownTargetError, ratelimit.UnsafeTargetError):
+        return ModuleResult(module="ratelimit", status="skipped", message="The chosen endpoint is no longer testable")
+    except DecryptionError:
+        return ModuleResult(module="ratelimit", status="failed", message="A stored credential could not be decrypted")
+    result = check.result
+    status = "skipped" if result["outcome"] == "inconclusive" else "ok"
+    summary = {"sent": result["sent"], "created": result["created"], "resolved": result["resolved"]}
+    return ModuleResult(module="ratelimit", status=status, message=result["detail"], summary=summary)
+
+
+_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz, "ratelimit": _run_ratelimit}
 
 
 class NotCancellableError(Exception):
@@ -308,7 +331,7 @@ def get_run(db: Session, api: Api, run_id: int) -> ScanRun | None:
 
 # Which scan module produced a finding, from its check_id prefix. JWT findings need a fresh token
 # from the user, so they cannot be retested automatically.
-_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz"}
+_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz", "ratelimit": "ratelimit"}
 
 
 class NotRetestableError(Exception):

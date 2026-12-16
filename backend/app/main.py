@@ -24,6 +24,7 @@ from app.modules.jwtlab.router import router as jwt_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.openapi.router import router as openapi_router
 from app.modules.organizations.router import router as organizations_router
+from app.modules.ratelimit.router import router as ratelimit_router
 from app.modules.reports.router import router as reports_router
 from app.modules.scans.router import org_router as scans_org_router
 from app.modules.scans.router import retest_router as scans_retest_router
@@ -63,6 +64,7 @@ app.include_router(bola_router, dependencies=_protected)
 app.include_router(bola_refs_router, dependencies=_protected)
 app.include_router(bola_run_router, dependencies=_protected)
 app.include_router(authz_router, dependencies=_protected)
+app.include_router(ratelimit_router, dependencies=_protected)
 app.include_router(scans_router, dependencies=_protected)
 app.include_router(scans_org_router, dependencies=_protected)
 app.include_router(scans_retest_router, dependencies=_protected)

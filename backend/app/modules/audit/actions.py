@@ -19,6 +19,7 @@ class Action:
     OBJECTREF_CREATED = "objectref.created"
     OBJECTREF_DELETED = "objectref.deleted"
     BOLA_TEST_RUN = "bola.run"
+    RATE_LIMIT_TEST_RUN = "ratelimit.run"
     AUTHZ_TEST_RUN = "authz.run"
     AUTHZ_ROLES_UPDATED = "authz.roles_updated"
     SCAN_LAUNCHED = "scan.launched"
@@ -45,4 +46,4 @@ class Action:
     INVITATION_ACCEPTED = "invitation.accepted"
 
 
-CATEGORIES = ["api", "identity", "objectref", "bola", "authz", "scan", "schedule", "report", "notification", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]
+CATEGORIES = ["api", "identity", "objectref", "bola", "authz", "ratelimit", "scan", "schedule", "report", "notification", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]

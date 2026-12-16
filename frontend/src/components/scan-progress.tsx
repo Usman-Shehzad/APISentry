@@ -13,6 +13,7 @@ export const MODULE_LABELS: Record<string, string> = {
   auth: "Authentication test",
   bola: "BOLA test",
   authz: "Access matrix",
+  ratelimit: "Rate limiting",
 };
 
 export const isActive = (status: ScanStatus) => status === "queued" || status === "running";

@@ -161,3 +161,11 @@ them in the environment before `docker compose up`). Webhook URLs must be public
 `X-APISentry-Timestamp` and `X-APISentry-Signature: sha256=HMAC(secret, "<timestamp>." + body)`. With the worker,
 failed deliveries are retried (3 attempts); without it there is a single attempt.
 
+### Rate-limit check
+
+API detail → *Security tests* → *Rate limiting*. Pick a GET/HEAD endpoint (optionally send as a test identity). The
+burst is sequential, 10-50 requests over about 5 seconds, and stops at the first 429, `Retry-After` or rate-limit
+header, or at any non-2xx answer (reported as inconclusive). If every request succeeds you get a low-confidence API4
+finding. One burst per API every `RATE_LIMIT_COOLDOWN_SECONDS` (default 30). As a scan module it is off by default
+and reuses the endpoint you chose. Only run it against APIs you are allowed to test.
+

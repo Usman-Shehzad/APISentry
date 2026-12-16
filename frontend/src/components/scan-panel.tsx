@@ -18,6 +18,7 @@ const MODULES = [
   { key: "auth", hint: "Probes secured endpoints without a token" },
   { key: "bola", hint: "Cross-user object access with your test identities" },
   { key: "authz", hint: "Can lower roles call admin-only functions? (access matrix)" },
+  { key: "ratelimit", hint: "A short capped burst to the endpoint chosen under Security tests" },
 ] as const;
 
 const MOD_TONE = { ok: "green", skipped: "gray", failed: "red" } as const;

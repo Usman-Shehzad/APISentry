@@ -2,13 +2,13 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.modules.scans.schemas import MODULES, Module
+from app.modules.scans.schemas import DEFAULT_MODULES, Module
 
 
 class ScheduleWrite(BaseModel):
     enabled: bool = True
     cron: str = Field(min_length=9, max_length=100)  # e.g. "0 6 * * *" (UTC)
-    modules: list[Module] = list(MODULES)
+    modules: list[Module] = list(DEFAULT_MODULES)
 
     @field_validator("cron")
     @classmethod

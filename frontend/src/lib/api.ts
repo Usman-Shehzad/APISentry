@@ -136,6 +136,14 @@ export interface NotificationDelivery {
   created_at: string;
 }
 
+export interface RateLimitCheck {
+  endpoint_id: number;
+  identity_id: number | null;
+  requests: number;
+  ran_at: string | null;
+  result: { outcome: "throttled" | "not_throttled" | "inconclusive"; detail: string; sent: number } | null;
+}
+
 export interface ReportSummary {
   risk_score: number;
   risk_label: string;
@@ -611,6 +619,9 @@ export const api = {
   deleteChannel: (id: number) => request<void>(`/notifications/channels/${id}`, { method: "DELETE" }),
   testChannel: (id: number) => request<NotificationDelivery>(`/notifications/channels/${id}/test`, { method: "POST" }),
   listDeliveries: () => request<NotificationDelivery[]>("/notifications/deliveries"),
+  getRateLimit: (apiId: number) => request<RateLimitCheck | null>(`/apis/${apiId}/rate-limit`),
+  runRateLimit: (apiId: number, body: { endpoint_id: number; identity_id: number | null; requests: number }) =>
+    request<RateLimitCheck>(`/apis/${apiId}/rate-limit/test`, json("POST", body)),
   listReports: () => request<Report[]>("/reports"),
   createReport: (body: ReportRequest) => request<Report>("/reports", json("POST", body)),
   deleteReport: (id: number) => request<void>(`/reports/${id}`, { method: "DELETE" }),

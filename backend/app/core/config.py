@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     scan_time_limit_seconds: int = 1800  # hard cap on one scan inside the worker
     schedule_min_interval_minutes: int = 15  # scheduled scans may not run more often than this
 
+    rate_limit_cooldown_seconds: int = 30  # minimum gap between rate-limit bursts against one API
+
     # Notifications. Email needs SMTP_HOST; webhook URLs must be public https unless private URLs are allowed (lab only).
     smtp_host: str = ""
     smtp_port: int = 587
