@@ -22,6 +22,10 @@ class Action:
     AUTHZ_TEST_RUN = "authz.run"
     AUTHZ_ROLES_UPDATED = "authz.roles_updated"
     SCAN_LAUNCHED = "scan.launched"
+    CHANNEL_CREATED = "notification.channel_created"
+    CHANNEL_UPDATED = "notification.channel_updated"
+    CHANNEL_DELETED = "notification.channel_deleted"
+    CHANNEL_TESTED = "notification.channel_tested"
     REPORT_GENERATED = "report.generated"
     REPORT_DELETED = "report.deleted"
     FINDING_RETESTED = "finding.retested"
@@ -41,4 +45,4 @@ class Action:
     INVITATION_ACCEPTED = "invitation.accepted"
 
 
-CATEGORIES = ["api", "identity", "objectref", "bola", "authz", "scan", "schedule", "report", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]
+CATEGORIES = ["api", "identity", "objectref", "bola", "authz", "scan", "schedule", "report", "notification", "endpoint", "spec", "authtest", "jwt", "finding", "org", "member", "invitation"]

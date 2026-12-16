@@ -20,6 +20,7 @@ from app.modules.authz import service as authz
 from app.modules.bola import service as bola
 from app.modules.findings.models import Finding
 from app.modules.inventory.models import Api
+from app.modules.notifications import service as notifications
 from app.modules.scans.models import ACTIVE, FINISHED, QUEUED, RUNNING, ScanRun
 from app.modules.scans.schemas import ModuleResult
 
@@ -183,6 +184,8 @@ def _finish(db: Session, run: ScanRun, status: str) -> ScanRun:
     run.finished_at = datetime.now(UTC)
     run.heartbeat_at = run.finished_at
     db.commit()
+    db.refresh(run)
+    notifications.after_scan(db, run)
     db.refresh(run)
     return run
 

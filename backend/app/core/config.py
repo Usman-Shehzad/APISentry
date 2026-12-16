@@ -29,6 +29,15 @@ class Settings(BaseSettings):
     scan_time_limit_seconds: int = 1800  # hard cap on one scan inside the worker
     schedule_min_interval_minutes: int = 15  # scheduled scans may not run more often than this
 
+    # Notifications. Email needs SMTP_HOST; webhook URLs must be public https unless private URLs are allowed (lab only).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "apisentry@localhost"
+    smtp_starttls: bool = True
+    notify_allow_private_urls: bool = False
+
     # Bootstrap platform administrator, created on startup if missing (leave the email empty to disable).
     superadmin_email: str = ""
     superadmin_password: str = ""

@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   ArrowLeftIcon,
+  BellIcon,
   BugIcon,
   HistoryIcon,
   CloseIcon,
@@ -48,6 +49,7 @@ const NAV = [
   { href: "/apis", label: "API Inventory", icon: ServerIcon },
   { href: "/findings", label: "Findings", icon: BugIcon },
   { href: "/reports", label: "Reports", icon: FileTextIcon },
+  { href: "/notifications", label: "Notifications", icon: BellIcon, minRole: "admin" as const },
   { href: "/audit", label: "Audit Log", icon: HistoryIcon, minRole: "admin" as const },
 ];
 

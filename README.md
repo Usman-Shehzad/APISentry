@@ -152,3 +152,12 @@ calls each marked endpoint as every identity and fills a grid: green = allowed, 
 too low (an OWASP API5 finding with both identities' evidence), grey = denied. It is also a scan module (`authz`).
 Only `GET`/`HEAD` endpoints are called; endpoints that change data are listed as "not tested".
 
+### Notifications
+
+Notifications page (admins) → add an **email**, **Slack** or **webhook** channel, pick the minimum severity, the
+events (new finding, regression, scan failed) and optionally which APIs; use *Send test* to check it. One message is
+sent per channel per finished scan, with titles and severities only (no evidence). Email needs `SMTP_HOST` etc. (set
+them in the environment before `docker compose up`). Webhook URLs must be public `https`; each request carries
+`X-APISentry-Timestamp` and `X-APISentry-Signature: sha256=HMAC(secret, "<timestamp>." + body)`. With the worker,
+failed deliveries are retried (3 attempts); without it there is a single attempt.
+

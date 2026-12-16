@@ -54,6 +54,18 @@ def execute_scan(run_id: int) -> None:
             service.fail_run(db, run_id, "The scan crashed in the worker; see its logs")
 
 
+@celery_app.task(name="apisentry.send_notification", bind=True, max_retries=None)
+def send_notification(self, delivery_id: int) -> None:
+    from app.modules.notifications import service as notifications
+
+    with SessionLocal() as db, notifications.make_client() as client:
+        delivery = notifications.deliver(db, delivery_id, client)
+        pending = delivery is not None and delivery.status == "pending"
+        attempts = delivery.attempts if delivery is not None else 0
+    if pending:  # deliver() marks it failed after MAX_ATTEMPTS, which ends the retries
+        raise self.retry(countdown=30 * 4 ** (attempts - 1))
+
+
 @celery_app.task(name="apisentry.tick_schedules")
 def tick_schedules() -> int:
     """Run by celery beat every minute: launch the scans that are due."""

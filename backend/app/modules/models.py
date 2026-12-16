@@ -7,6 +7,7 @@ from app.modules.bola import models as bola_models
 from app.modules.findings import models as findings_models
 from app.modules.inventory import models as inventory_models
 from app.modules.invitations import models as invitations_models
+from app.modules.notifications import models as notifications_models
 from app.modules.openapi import models as openapi_models
 from app.modules.organizations import models as organizations_models
 from app.modules.reports import models as reports_models
@@ -21,6 +22,7 @@ __all__ = [
     "findings_models",
     "inventory_models",
     "invitations_models",
+    "notifications_models",
     "openapi_models",
     "organizations_models",
     "reports_models",

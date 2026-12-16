@@ -101,6 +101,41 @@ export interface ScanChanges {
   by_severity: Record<string, number>;
 }
 
+export type ChannelKind = "email" | "slack" | "webhook";
+export type NotificationEvent = "new_finding" | "regression" | "scan_failed";
+
+export interface NotificationChannel {
+  id: number;
+  name: string;
+  kind: ChannelKind;
+  target_hint: string;
+  enabled: boolean;
+  min_severity: Severity;
+  events: NotificationEvent[];
+  api_ids: number[];
+  created_at: string;
+}
+
+export interface ChannelInput {
+  name: string;
+  kind: ChannelKind;
+  target: string;
+  min_severity: Severity;
+  events: NotificationEvent[];
+  api_ids: number[];
+}
+
+export interface NotificationDelivery {
+  id: number;
+  channel_id: number;
+  scan_run_id: number | null;
+  message: { headline: string };
+  status: "pending" | "sent" | "failed";
+  attempts: number;
+  error: string | null;
+  created_at: string;
+}
+
 export interface ReportSummary {
   risk_score: number;
   risk_label: string;
@@ -568,6 +603,14 @@ export const api = {
   launchScan: (apiId: number, modules: string[]) => request<ScanRun>(`/apis/${apiId}/scans`, json("POST", { modules })),
   listScans: (apiId: number) => request<ScanRun[]>(`/apis/${apiId}/scans`),
   cancelScan: (apiId: number, runId: number) => request<ScanRun>(`/apis/${apiId}/scans/${runId}/cancel`, { method: "POST" }),
+  listChannels: () => request<NotificationChannel[]>("/notifications/channels"),
+  createChannel: (body: ChannelInput) =>
+    request<NotificationChannel & { signing_secret: string | null }>("/notifications/channels", json("POST", body)),
+  setChannelEnabled: (id: number, enabled: boolean) =>
+    request<NotificationChannel>(`/notifications/channels/${id}`, json("PATCH", { enabled })),
+  deleteChannel: (id: number) => request<void>(`/notifications/channels/${id}`, { method: "DELETE" }),
+  testChannel: (id: number) => request<NotificationDelivery>(`/notifications/channels/${id}/test`, { method: "POST" }),
+  listDeliveries: () => request<NotificationDelivery[]>("/notifications/deliveries"),
   listReports: () => request<Report[]>("/reports"),
   createReport: (body: ReportRequest) => request<Report>("/reports", json("POST", body)),
   deleteReport: (id: number) => request<void>(`/reports/${id}`, { method: "DELETE" }),

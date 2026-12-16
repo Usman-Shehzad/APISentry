@@ -7,6 +7,15 @@
 #
 # To run only the database (e.g. while running backend/frontend locally with `uvicorn`/`pnpm dev`):
 # `docker compose up -d db`
+# Email settings for notifications, shared by the web app ("send test") and the worker (alerts). Empty = email off.
+x-smtp: &smtp
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-apisentry@localhost}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+
 services:
   db:
     image: postgres:17
@@ -37,6 +46,7 @@ services:
       DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
       SUPERADMIN_EMAIL: admin@example.com
       SUPERADMIN_PASSWORD: Admin@12345678
+      <<: *smtp
       SCAN_EXECUTOR: celery  # scans run in the worker, not inside the web request
       CELERY_BROKER_URL: redis://redis:6379/0
     depends_on:
@@ -57,6 +67,7 @@ services:
     build: ./backend
     entrypoint: ["celery", "-A", "app.worker", "worker", "--loglevel=info", "--concurrency=2"]
     environment:
+      <<: *smtp
       ENVIRONMENT: dev
       DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
       CELERY_BROKER_URL: redis://redis:6379/0
