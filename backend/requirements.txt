@@ -12,6 +12,7 @@ email-validator
 psycopg[binary]
 cryptography
 celery
+packaging  # imported by kombu's Redis transport, which does not declare it
 redis
 croniter
 jinja2

@@ -4,7 +4,8 @@ FROM python:3.14-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    XDG_CACHE_HOME=/tmp/.cache
 
 # System libraries WeasyPrint needs to render PDF reports.
 RUN apt-get update \
