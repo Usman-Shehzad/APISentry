@@ -1,12 +1,21 @@
 # Full local stack: `docker compose up -d --build`, then open http://localhost:7000.
 #
-# This is a local/dev stack, not a hardened production deployment: ENVIRONMENT=dev keeps the
-# refresh-token cookie usable over plain HTTP. Put a real reverse proxy with TLS in front, set
-# ENVIRONMENT=prod, SECRET_KEY and SUPERADMIN_PASSWORD before exposing this anywhere public —
-# see README.md "Deploying".
+# The defaults below are for local use only (ENVIRONMENT=dev keeps the refresh-token cookie usable over plain
+# HTTP, and the default admin password is public). Before exposing this to anyone else, create a `.env` next to
+# this file with ENVIRONMENT, SECRET_KEY, POSTGRES_PASSWORD and SUPERADMIN_PASSWORD (see the x-app block), and put
+# a reverse proxy with TLS in front. See README.md "Deploying".
 #
 # To run only the database (e.g. while running backend/frontend locally with `uvicorn`/`pnpm dev`):
 # `docker compose up -d db`
+# Settings every Python service must agree on (the worker decrypts what the web app encrypted, so SECRET_KEY must match).
+# Defaults are for local use only. To go beyond that, put real values in a `.env` file next to this one:
+#   ENVIRONMENT=prod  SECRET_KEY=<48+ random chars>  POSTGRES_PASSWORD=...  SUPERADMIN_PASSWORD=<12+ chars>
+x-app: &app
+  ENVIRONMENT: ${ENVIRONMENT:-dev}
+  SECRET_KEY: ${SECRET_KEY:-dev-only-insecure-secret-change-me-0123456789}
+  DATABASE_URL: postgresql+psycopg://sentinel:${POSTGRES_PASSWORD:-sentinel}@db:5432/sentinel
+  CELERY_BROKER_URL: redis://redis:6379/0
+
 # Email settings for notifications, shared by the web app ("send test") and the worker (alerts). Empty = email off.
 x-smtp: &smtp
   SMTP_HOST: ${SMTP_HOST:-}
@@ -21,10 +30,10 @@ services:
     image: postgres:17
     environment:
       POSTGRES_USER: sentinel
-      POSTGRES_PASSWORD: sentinel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel}
       POSTGRES_DB: sentinel
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"  # this machine only; the other services reach it over the compose network
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -42,13 +51,10 @@ services:
   backend:
     build: ./backend
     environment:
-      ENVIRONMENT: dev
-      DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
-      SUPERADMIN_EMAIL: admin@example.com
-      SUPERADMIN_PASSWORD: Admin@12345678
-      <<: *smtp
+      <<: [*app, *smtp]
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-admin@example.com}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-Admin@12345678}
       SCAN_EXECUTOR: celery  # scans run in the worker, not inside the web request
-      CELERY_BROKER_URL: redis://redis:6379/0
     depends_on:
       db:
         condition: service_healthy
@@ -67,10 +73,7 @@ services:
     build: ./backend
     entrypoint: ["celery", "-A", "app.worker", "worker", "--loglevel=info", "--concurrency=2"]
     environment:
-      <<: *smtp
-      ENVIRONMENT: dev
-      DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
-      CELERY_BROKER_URL: redis://redis:6379/0
+      <<: [*app, *smtp]
     depends_on:
       backend:
         condition: service_healthy  # the backend applies the database migrations when it starts
@@ -88,9 +91,7 @@ services:
     build: ./backend
     entrypoint: ["celery", "-A", "app.worker", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
     environment:
-      ENVIRONMENT: dev
-      DATABASE_URL: postgresql+psycopg://sentinel:sentinel@db:5432/sentinel
-      CELERY_BROKER_URL: redis://redis:6379/0
+      <<: *app
     depends_on:
       worker:
         condition: service_healthy

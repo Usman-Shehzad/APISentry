@@ -92,10 +92,21 @@ Before putting it anywhere reachable by anyone else:
 
 1. Put a real reverse proxy with TLS (nginx, Caddy, Traefik, your cloud load balancer) in front of
    the frontend container; browsers only send `Secure` cookies over HTTPS.
-2. Override the `backend` service's environment: `ENVIRONMENT=prod`, a random `SECRET_KEY`
-   (`python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), and a unique `SUPERADMIN_PASSWORD`
-   (12+ characters) — the app refuses to start in `prod` with the dev defaults.
-3. Change the Postgres credentials in `docker-compose.yml` from the `sentinel`/`sentinel` defaults.
+2. Create a `.env` file next to `docker-compose.yml` (git-ignored; Compose reads it automatically):
+
+   ```
+   ENVIRONMENT=prod
+   SECRET_KEY=<python3 -c "import secrets; print(secrets.token_urlsafe(48))">
+   POSTGRES_PASSWORD=<a long random password>
+   SUPERADMIN_PASSWORD=<12+ characters, unique>
+   ```
+
+   The backend, worker and scheduler all read these, and the app refuses to start in `prod` with the dev
+   defaults. `SECRET_KEY` also encrypts stored test-identity credentials and notification URLs, so changing it
+   later means re-entering those.
+3. `POSTGRES_PASSWORD` only takes effect when the database volume is first created. On an existing install either
+   run `docker compose exec db psql -U sentinel -c "ALTER USER sentinel PASSWORD '<new>'"` first, or start fresh
+   with `docker compose down -v` (this deletes the data). Postgres is published on `127.0.0.1:5432` only.
 4. Keep `backend/.env` and any `.env` passed to Docker out of git (already git-ignored) and out of
    the built image (`.dockerignore` already excludes it).
 
