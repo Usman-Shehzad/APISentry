@@ -18,6 +18,7 @@ from app.modules.analyzer import service as analyzer
 from app.modules.authtest import service as authtest
 from app.modules.authz import service as authz
 from app.modules.bola import service as bola
+from app.modules.exposure import service as exposure
 from app.modules.findings.models import Finding
 from app.modules.inventory.models import Api
 from app.modules.notifications import service as notifications
@@ -87,6 +88,18 @@ def _run_authz(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     return ModuleResult(module="authz", status="ok", summary=s.model_dump())
 
 
+def _run_exposure(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
+    if not api.authorized:
+        return ModuleResult(module="exposure", status="skipped", message="API is not authorized for testing")
+    try:
+        s = exposure.run_exposure_test(db, api, client, use_default_identity=True)
+    except exposure.NoEndpointsError:
+        return ModuleResult(module="exposure", status="skipped", message="Needs at least one GET endpoint")
+    except DecryptionError:
+        return ModuleResult(module="exposure", status="failed", message="A stored credential could not be decrypted")
+    return ModuleResult(module="exposure", status="ok", summary=s.model_dump())
+
+
 def _run_ratelimit(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     if not api.authorized:
         return ModuleResult(module="ratelimit", status="skipped", message="API is not authorized for testing")
@@ -108,7 +121,7 @@ def _run_ratelimit(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     return ModuleResult(module="ratelimit", status=status, message=result["detail"], summary=summary)
 
 
-_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz, "ratelimit": _run_ratelimit}
+_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz, "exposure": _run_exposure, "ratelimit": _run_ratelimit}
 
 
 class NotCancellableError(Exception):
@@ -331,7 +344,7 @@ def get_run(db: Session, api: Api, run_id: int) -> ScanRun | None:
 
 # Which scan module produced a finding, from its check_id prefix. JWT findings need a fresh token
 # from the user, so they cannot be retested automatically.
-_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz", "ratelimit": "ratelimit"}
+_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz", "exposure": "exposure", "ratelimit": "ratelimit"}
 
 
 class NotRetestableError(Exception):

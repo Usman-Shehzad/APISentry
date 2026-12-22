@@ -38,7 +38,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 15. ✅ Authorization matrix (function-level access, API5; GET/HEAD only)
 16. ✅ Notifications (email, Slack, signed webhooks)
 17. ✅ Rate-limit testing (API4)
-18. ▶ Next: Sensitive data in live responses (API3)
+18. ✅ Sensitive data in live responses (API3)
 19. Schema-based fuzzing (Schemathesis)
 
 ---

@@ -18,6 +18,7 @@ const MODULES = [
   { key: "auth", hint: "Probes secured endpoints without a token" },
   { key: "bola", hint: "Cross-user object access with your test identities" },
   { key: "authz", hint: "Can lower roles call admin-only functions? (access matrix)" },
+  { key: "exposure", hint: "Secrets and personal data in real GET responses (values masked)" },
   { key: "ratelimit", hint: "A short capped burst to the endpoint chosen under Security tests" },
 ] as const;
 
@@ -25,7 +26,7 @@ const MOD_TONE = { ok: "green", skipped: "gray", failed: "red" } as const;
 
 export function ScanPanel({ apiId, authorized, canWrite }: { apiId: number; authorized: boolean; canWrite: boolean }) {
   const history = useFetch(() => api.listScans(apiId), apiId);
-  const [selected, setSelected] = useState<Record<string, boolean>>({ spec: true, auth: true, bola: true, authz: true });
+  const [selected, setSelected] = useState<Record<string, boolean>>({ spec: true, auth: true, bola: true, authz: true, exposure: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chosen = MODULES.filter((m) => selected[m.key]).map((m) => m.key);
@@ -53,7 +54,7 @@ export function ScanPanel({ apiId, authorized, canWrite }: { apiId: number; auth
     <div className="flex flex-col gap-6">
       <Section title="Run a scan" description="Launch several engines at once. They run in the background; results are merged into Findings.">
         <div className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {MODULES.map((m) => (
               <Label key={m.key} className="items-start gap-3 rounded-xl border p-3 font-normal">
                 <Checkbox

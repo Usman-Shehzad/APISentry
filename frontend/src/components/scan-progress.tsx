@@ -13,6 +13,7 @@ export const MODULE_LABELS: Record<string, string> = {
   auth: "Authentication test",
   bola: "BOLA test",
   authz: "Access matrix",
+  exposure: "Sensitive data",
   ratelimit: "Rate limiting",
 };
 

@@ -180,3 +180,12 @@ header, or at any non-2xx answer (reported as inconclusive). If every request su
 finding. One burst per API every `RATE_LIMIT_COOLDOWN_SECONDS` (default 30). As a scan module it is off by default
 and reuses the endpoint you chose. Only run it against APIs you are allowed to test.
 
+### Sensitive data in responses
+
+API detail → *Security tests* → *Sensitive data in responses*. Fetches up to 40 `GET` endpoints (anonymously or as a
+test identity) and looks in the real responses for private keys, cloud/API keys, JWTs, card numbers (Luhn-checked),
+password-like fields, emails and phone numbers. One finding per endpoint names the field paths and data types. Every
+detected value is masked before anything is stored (emails `j***@example.com`, cards keep the last four digits, secrets
+become `[REDACTED]`), so the findings and reports never hold the raw data. Emails and phone numbers are low confidence
+because they may be the caller's own. It is part of the default scan (as the first test identity, or anonymous).
+

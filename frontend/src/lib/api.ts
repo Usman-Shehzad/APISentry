@@ -136,6 +136,16 @@ export interface NotificationDelivery {
   created_at: string;
 }
 
+export interface ExposureSummary {
+  checked: number;
+  skipped: number;
+  unreachable: number;
+  findings: number;
+  created: number;
+  resolved: number;
+  sent_as: string;
+}
+
 export interface RateLimitCheck {
   endpoint_id: number;
   identity_id: number | null;
@@ -619,6 +629,8 @@ export const api = {
   deleteChannel: (id: number) => request<void>(`/notifications/channels/${id}`, { method: "DELETE" }),
   testChannel: (id: number) => request<NotificationDelivery>(`/notifications/channels/${id}/test`, { method: "POST" }),
   listDeliveries: () => request<NotificationDelivery[]>("/notifications/deliveries"),
+  runExposureTest: (apiId: number, identityId: number | null) =>
+    request<ExposureSummary>(`/apis/${apiId}/exposure-test`, json("POST", { identity_id: identityId })),
   getRateLimit: (apiId: number) => request<RateLimitCheck | null>(`/apis/${apiId}/rate-limit`),
   runRateLimit: (apiId: number, body: { endpoint_id: number; identity_id: number | null; requests: number }) =>
     request<RateLimitCheck>(`/apis/${apiId}/rate-limit/test`, json("POST", body)),
