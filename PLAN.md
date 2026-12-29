@@ -41,6 +41,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 18. ✅ Sensitive data in live responses (API3)
 19. ✅ Schema-based fuzzing (Schemathesis)
 20. ✅ OWASP API Top 10 coverage view
+21. ✅ Attack-surface map
 
 ---
 
@@ -264,6 +265,11 @@ hard caps on volume, everything audited. Module 11 (dashboard polish, live crAPI
 - 20.2 State per category: open findings / checked, nothing open / not run yet / no automated check (API6, API7, API10)
 - 20.3 "OWASP Coverage" page with an API scope selector
 - **Done when:** a category with no completed module reads "not run yet", never "clear".
+
+#### Module 21 — Attack-surface map ✅
+- 21.1 `GET /apis/{id}/surface`: endpoints grouped by resource with auth, minimum role, documented or not, open findings and worst severity, plus totals
+- 21.2 "Attack surface" tab on the API detail page (severity-edged cards per resource group)
+- **Done when:** unauthenticated, undocumented and finding-bearing endpoints stand out per resource; resolved findings are ignored.
 
 ### Phase 3 — Advanced testing
 - Rate-limit testing (controlled, capped bursts)

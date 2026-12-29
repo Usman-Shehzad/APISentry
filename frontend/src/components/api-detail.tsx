@@ -9,6 +9,7 @@ import { AuthTest } from "@/components/auth-test";
 import { BolaPanel } from "@/components/bola-panel";
 import { AuthzPanel } from "@/components/authz-panel";
 import { ExposureTest } from "@/components/exposure-test";
+import { SurfaceMap } from "@/components/surface-map";
 import { FuzzTest } from "@/components/fuzz-test";
 import { RateLimitTest } from "@/components/rate-limit-test";
 import { ScanPanel } from "@/components/scan-panel";
@@ -150,6 +151,9 @@ export function ApiDetail({ id }: { id: number }) {
           </TabsTrigger>
           <TabsTrigger value="authz" className="h-10 flex-none px-4">
             Access matrix
+          </TabsTrigger>
+          <TabsTrigger value="surface" className="h-10 flex-none px-4">
+            Attack surface
           </TabsTrigger>
           <TabsTrigger value="scan" className="h-10 flex-none px-4">
             Scan
@@ -294,6 +298,10 @@ export function ApiDetail({ id }: { id: number }) {
 
         <TabsContent value="authz">
           <AuthzPanel apiId={id} authorized={a.authorized} canWrite={canWrite} />
+        </TabsContent>
+
+        <TabsContent value="surface">
+          <SurfaceMap apiId={id} />
         </TabsContent>
 
         <TabsContent value="scan">

@@ -172,6 +172,33 @@ export interface Coverage {
   categories: CategoryCoverage[];
 }
 
+export interface SurfaceEndpoint {
+  id: number;
+  method: string;
+  path: string;
+  auth_required: boolean | null;
+  min_role: string | null;
+  documented: boolean;
+  open_findings: number;
+  worst_severity: string | null;
+}
+
+export interface SurfaceGroup {
+  name: string;
+  endpoints: SurfaceEndpoint[];
+  open_findings: number;
+  worst_severity: string | null;
+}
+
+export interface Surface {
+  total_endpoints: number;
+  unauthenticated: number;
+  auth_unknown: number;
+  undocumented: number;
+  with_findings: number;
+  groups: SurfaceGroup[];
+}
+
 export interface RateLimitCheck {
   endpoint_id: number;
   identity_id: number | null;
@@ -666,6 +693,7 @@ export const api = {
   runRateLimit: (apiId: number, body: { endpoint_id: number; identity_id: number | null; requests: number }) =>
     request<RateLimitCheck>(`/apis/${apiId}/rate-limit/test`, json("POST", body)),
   getCoverage: (apiId: number | null) => request<Coverage>(apiId ? `/coverage?api_id=${apiId}` : "/coverage"),
+  getSurface: (apiId: number) => request<Surface>(`/apis/${apiId}/surface`),
   listReports: () => request<Report[]>("/reports"),
   createReport: (body: ReportRequest) => request<Report>("/reports", json("POST", body)),
   deleteReport: (id: number) => request<void>(`/reports/${id}`, { method: "DELETE" }),

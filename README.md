@@ -210,3 +210,10 @@ at a time. It is a scan module that is **off by default**.
 that module has completed in a scan), how many APIs it has run on, and the unresolved findings by severity; scope it to
 one API or all. A category reads *Not run yet* until a covering module has finished OK, and API6, API7 and API10 are
 shown as *No automated check*. A clean row means the checks found nothing, not that the category is secure.
+
+### Attack-surface map
+
+API detail → *Attack surface*. Endpoints are grouped by their first path segment (a resource), and each one shows
+whether it needs authentication, the minimum role set in the access matrix, whether the spec documents it, and its open
+findings, with the worst severity as the card edge. The totals at the top count unauthenticated, auth-unknown,
+undocumented and finding-bearing endpoints. Fixed and false-positive findings are not counted.
