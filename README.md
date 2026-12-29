@@ -204,3 +204,9 @@ other URLs. Schemathesis also sends a few probe requests at startup (`GET /`). F
 never auto-resolves a finding: analysts mark it fixed, and a later hit reopens it as a regression. Only one run per API
 at a time. It is a scan module that is **off by default**.
 
+### OWASP API Top 10 coverage
+
+*OWASP Coverage* in the sidebar lists the ten 2023 categories with the scan modules that check each one (green once
+that module has completed in a scan), how many APIs it has run on, and the unresolved findings by severity; scope it to
+one API or all. A category reads *Not run yet* until a covering module has finished OK, and API6, API7 and API10 are
+shown as *No automated check*. A clean row means the checks found nothing, not that the category is secure.

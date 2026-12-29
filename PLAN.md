@@ -40,6 +40,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 17. ✅ Rate-limit testing (API4)
 18. ✅ Sensitive data in live responses (API3)
 19. ✅ Schema-based fuzzing (Schemathesis)
+20. ✅ OWASP API Top 10 coverage view
 
 ---
 
@@ -256,6 +257,13 @@ hard caps on volume, everything audited. Module 11 (dashboard polish, live crAPI
 - 19.3 Findings for 5xx responses and responses that violate the documented schema, with the failing request as evidence
 - 19.4 Added as a scan module (off by default)
 - **Done when:** a mock endpoint that returns 500 on an edge-case input is reported with a reproducible request.
+
+#### Module 20 — OWASP API Top 10 coverage ✅
+*Goal: show which of the ten categories are checked, whether the checks have run, and what is still open.*
+- 20.1 `GET /coverage[?api_id=]`: per category the scan modules that cover it, which completed OK, APIs tested, unresolved findings by severity
+- 20.2 State per category: open findings / checked, nothing open / not run yet / no automated check (API6, API7, API10)
+- 20.3 "OWASP Coverage" page with an API scope selector
+- **Done when:** a category with no completed module reads "not run yet", never "clear".
 
 ### Phase 3 — Advanced testing
 - Rate-limit testing (controlled, capped bursts)

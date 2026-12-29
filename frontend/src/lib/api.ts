@@ -156,6 +156,22 @@ export interface FuzzSummary {
   sent_as: string;
 }
 
+export interface CategoryCoverage {
+  key: string;
+  name: string;
+  modules: string[];
+  modules_run: string[];
+  apis_tested: number;
+  unresolved: Record<string, number>;
+  unresolved_total: number;
+  state: "findings" | "clear" | "untested" | "not_covered";
+}
+
+export interface Coverage {
+  apis_in_scope: number;
+  categories: CategoryCoverage[];
+}
+
 export interface RateLimitCheck {
   endpoint_id: number;
   identity_id: number | null;
@@ -649,6 +665,7 @@ export const api = {
   getRateLimit: (apiId: number) => request<RateLimitCheck | null>(`/apis/${apiId}/rate-limit`),
   runRateLimit: (apiId: number, body: { endpoint_id: number; identity_id: number | null; requests: number }) =>
     request<RateLimitCheck>(`/apis/${apiId}/rate-limit/test`, json("POST", body)),
+  getCoverage: (apiId: number | null) => request<Coverage>(apiId ? `/coverage?api_id=${apiId}` : "/coverage"),
   listReports: () => request<Report[]>("/reports"),
   createReport: (body: ReportRequest) => request<Report>("/reports", json("POST", body)),
   deleteReport: (id: number) => request<void>(`/reports/${id}`, { method: "DELETE" }),
