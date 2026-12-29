@@ -218,3 +218,13 @@ API detail → *Attack surface*. Endpoints are grouped by their first path segme
 whether it needs authentication, the minimum role set in the access matrix, whether the spec documents it, and its open
 findings, with the worst severity as the card edge. The totals at the top count unauthenticated, auth-unknown,
 undocumented and finding-bearing endpoints. Fixed and false-positive findings are not counted.
+
+### OWASP ZAP (optional)
+
+Start ZAP next to the stack with `docker compose --profile zap up -d` after adding `ZAP_API_KEY=<random>` and
+`ZAP_URL=http://zap:8090` to `.env` (the ZAP container is only reachable from the compose network). API detail →
+*Security tests* → *OWASP ZAP* (or the `zap` scan module, off by default) spiders the API's registered base URL, waits
+for ZAP's passive scanner, and imports the alerts for that address as findings (API8, with ZAP's description and
+solution). Only the spider's GET requests are sent, **no active scan is ever started**, alerts for other hosts or paths
+are dropped, ZAP's false positives are skipped, and the run is bounded by a time budget (30/90/300 s). ZAP keeps old
+alerts in its session, so a clean run never auto-resolves a finding. Without `ZAP_URL` the module is skipped.

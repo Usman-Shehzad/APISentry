@@ -43,6 +43,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 20. ✅ OWASP API Top 10 coverage view
 21. ✅ Attack-surface map
 22. ✅ Hardening and release (v1.0.0): security headers, docs hidden in prod, CI, operations guide
+23. ✅ OWASP ZAP integration (spider + passive scan)
 
 ---
 
@@ -271,6 +272,12 @@ hard caps on volume, everything audited. Module 11 (dashboard polish, live crAPI
 - 21.1 `GET /apis/{id}/surface`: endpoints grouped by resource with auth, minimum role, documented or not, open findings and worst severity, plus totals
 - 21.2 "Attack surface" tab on the API detail page (severity-edged cards per resource group)
 - **Done when:** unauthenticated, undocumented and finding-bearing endpoints stand out per resource; resolved findings are ignored.
+
+#### Module 23 — OWASP ZAP integration ✅
+- 23.1 Optional ZAP daemon (`docker compose --profile zap`, never published); backend talks to its REST API (`ZAP_URL`, `ZAP_API_KEY`)
+- 23.2 Spider the registered base URL (subtree only, capped children, time budget) and import passive-scan alerts in scope as findings (API8)
+- 23.3 **No active scan**; scan module `zap`, off by default; skipped when ZAP is not configured
+- **Done when:** alerts for the API are imported once with ZAP's solution text, alerts outside the base URL are dropped, and the spider is stopped when the budget runs out.
 
 ### Phase 3 — Advanced testing
 - Rate-limit testing (controlled, capped bursts)

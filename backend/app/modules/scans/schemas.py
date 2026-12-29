@@ -3,9 +3,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-MODULES = ("spec", "auth", "bola", "authz", "exposure", "ratelimit", "fuzz")
+MODULES = ("spec", "auth", "bola", "authz", "exposure", "ratelimit", "fuzz", "zap")
 DEFAULT_MODULES = ("spec", "auth", "bola", "authz", "exposure")  # the rate-limit burst only runs when asked for
-Module = Literal["spec", "auth", "bola", "authz", "exposure", "ratelimit", "fuzz"]
+Module = Literal["spec", "auth", "bola", "authz", "exposure", "ratelimit", "fuzz", "zap"]
 
 
 class ScanCreate(BaseModel):

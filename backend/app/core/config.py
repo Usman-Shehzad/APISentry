@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     notify_allow_private_urls: bool = False
 
+    # OWASP ZAP daemon for the "zap" scan module / test (spider + passive scan only). Empty = not configured.
+    zap_url: str = ""
+    zap_api_key: str = ""
+
     # Bootstrap platform administrator, created on startup if missing (leave the email empty to disable).
     superadmin_email: str = ""
     superadmin_password: str = ""

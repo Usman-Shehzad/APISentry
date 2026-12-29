@@ -27,6 +27,7 @@ from app.modules.ratelimit import service as ratelimit
 from app.modules.ratelimit.schemas import RateLimitRequest
 from app.modules.scans.models import ACTIVE, FINISHED, QUEUED, RUNNING, ScanRun
 from app.modules.scans.schemas import ModuleResult
+from app.modules.zap import service as zap
 
 log = logging.getLogger("apisentry.scans")
 
@@ -117,6 +118,20 @@ def _run_fuzz(db: Session, api: Api, _client: httpx.Client) -> ModuleResult:
     return ModuleResult(module="fuzz", status="ok", summary=s.model_dump())
 
 
+def _run_zap(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
+    if not api.authorized:
+        return ModuleResult(module="zap", status="skipped", message="API is not authorized for testing")
+    try:
+        s = zap.run_zap_scan(db, api, client)
+    except zap.NotConfiguredError:
+        return ModuleResult(module="zap", status="skipped", message="OWASP ZAP is not configured (set ZAP_URL)")
+    except zap.AlreadyRunningError:
+        return ModuleResult(module="zap", status="skipped", message="A ZAP scan is already in progress")
+    except zap.ZapError as exc:
+        return ModuleResult(module="zap", status="failed", message=f"ZAP failed: {exc}")
+    return ModuleResult(module="zap", status="ok", summary=s.model_dump())
+
+
 def _run_ratelimit(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     if not api.authorized:
         return ModuleResult(module="ratelimit", status="skipped", message="API is not authorized for testing")
@@ -138,7 +153,7 @@ def _run_ratelimit(db: Session, api: Api, client: httpx.Client) -> ModuleResult:
     return ModuleResult(module="ratelimit", status=status, message=result["detail"], summary=summary)
 
 
-_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz, "exposure": _run_exposure, "ratelimit": _run_ratelimit, "fuzz": _run_fuzz}
+_RUNNERS = {"spec": _run_spec, "auth": _run_auth, "bola": _run_bola, "authz": _run_authz, "exposure": _run_exposure, "ratelimit": _run_ratelimit, "fuzz": _run_fuzz, "zap": _run_zap}
 
 
 class NotCancellableError(Exception):
@@ -361,7 +376,7 @@ def get_run(db: Session, api: Api, run_id: int) -> ScanRun | None:
 
 # Which scan module produced a finding, from its check_id prefix. JWT findings need a fresh token
 # from the user, so they cannot be retested automatically.
-_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz", "exposure": "exposure", "ratelimit": "ratelimit", "fuzz": "fuzz"}
+_MODULE_FOR_PREFIX = {"spec": "spec", "auth": "auth", "bola": "bola", "authz": "authz", "exposure": "exposure", "ratelimit": "ratelimit", "fuzz": "fuzz", "zap": "zap"}
 
 
 class NotRetestableError(Exception):

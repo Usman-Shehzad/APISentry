@@ -21,6 +21,7 @@ const MODULES = [
   { key: "exposure", hint: "Secrets and personal data in real GET responses (values masked)" },
   { key: "ratelimit", hint: "A short capped burst to the endpoint chosen under Security tests" },
   { key: "fuzz", hint: "Schema-based fuzzing of GET operations: finds 5xx and responses that break the spec (slower, off by default)" },
+  { key: "zap", hint: "OWASP ZAP spider + passive scan (needs the ZAP service; off by default)" },
 ] as const;
 
 const MOD_TONE = { ok: "green", skipped: "gray", failed: "red" } as const;

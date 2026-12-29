@@ -16,6 +16,7 @@ export const MODULE_LABELS: Record<string, string> = {
   exposure: "Sensitive data",
   ratelimit: "Rate limiting",
   fuzz: "Fuzzing",
+  zap: "OWASP ZAP",
 };
 
 export const isActive = (status: ScanStatus) => status === "queued" || status === "running";

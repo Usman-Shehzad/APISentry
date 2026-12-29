@@ -34,6 +34,7 @@ from app.modules.scans.router import retest_router as scans_retest_router
 from app.modules.scans.router import router as scans_router
 from app.modules.schedules.router import router as schedules_router
 from app.modules.surface.router import router as surface_router
+from app.modules.zap.router import router as zap_router
 
 
 @asynccontextmanager
@@ -99,6 +100,7 @@ app.include_router(exposure_router, dependencies=_protected)
 app.include_router(fuzz_router, dependencies=_protected)
 app.include_router(coverage_router, dependencies=_protected)
 app.include_router(surface_router, dependencies=_protected)
+app.include_router(zap_router, dependencies=_protected)
 app.include_router(ratelimit_router, dependencies=_protected)
 app.include_router(scans_router, dependencies=_protected)
 app.include_router(scans_org_router, dependencies=_protected)

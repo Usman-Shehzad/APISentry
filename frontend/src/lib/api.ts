@@ -199,6 +199,14 @@ export interface Surface {
   groups: SurfaceGroup[];
 }
 
+export interface ZapSummary {
+  urls_found: number;
+  alerts: number;
+  findings: number;
+  created: number;
+  stopped: string | null;
+}
+
 export interface RateLimitCheck {
   endpoint_id: number;
   identity_id: number | null;
@@ -687,6 +695,8 @@ export const api = {
       `/apis/${apiId}/fuzz-test`,
       json("POST", { identity_id: identityId, examples, budget_seconds: budgetSeconds }),
     ),
+  runZapScan: (apiId: number, budgetSeconds: number) =>
+    request<ZapSummary>(`/apis/${apiId}/zap-scan`, json("POST", { budget_seconds: budgetSeconds })),
   runExposureTest: (apiId: number, identityId: number | null) =>
     request<ExposureSummary>(`/apis/${apiId}/exposure-test`, json("POST", { identity_id: identityId })),
   getRateLimit: (apiId: number) => request<RateLimitCheck | null>(`/apis/${apiId}/rate-limit`),
