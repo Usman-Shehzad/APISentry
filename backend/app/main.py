@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
@@ -42,7 +42,34 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan)
+_prod = settings.environment != "dev"
+# The interactive docs and schema describe every route; keep them for development only.
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.version,
+    lifespan=lifespan,
+    docs_url=None if _prod else "/docs",
+    redoc_url=None if _prod else "/redoc",
+    openapi_url=None if _prod else "/openapi.json",
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Defensive headers on every response; routes that set their own (e.g. report downloads) keep theirs."""
+    response = await call_next(request)
+    defaults = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store",
+    }
+    if _prod:
+        defaults["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    for name, value in defaults.items():
+        response.headers.setdefault(name, value)
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,

@@ -107,7 +107,8 @@ Before putting it anywhere reachable by anyone else:
 3. `POSTGRES_PASSWORD` only takes effect when the database volume is first created. On an existing install either
    run `docker compose exec db psql -U sentinel -c "ALTER USER sentinel PASSWORD '<new>'"` first, or start fresh
    with `docker compose down -v` (this deletes the data). Postgres is published on `127.0.0.1:5432` only.
-4. Keep `backend/.env` and any `.env` passed to Docker out of git (already git-ignored) and out of
+4. Backups, upgrades and a production checklist are in [docs/operations.md](docs/operations.md).
+5. Keep `backend/.env` and any `.env` passed to Docker out of git (already git-ignored) and out of
    the built image (`.dockerignore` already excludes it).
 
 ## Background scans (worker)

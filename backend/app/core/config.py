@@ -7,7 +7,7 @@ _DEFAULT_SUPERADMIN_PASSWORDS = {"", "Admin@12345678"}
 
 class Settings(BaseSettings):
     app_name: str = "APISentry"
-    version: str = "0.1.0"
+    version: str = "1.0.0"
     environment: str = "dev"  # dev | staging | prod
     database_url: str = "postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
     cors_origins: list[str] = ["http://localhost:7000"]

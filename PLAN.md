@@ -42,6 +42,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 19. ✅ Schema-based fuzzing (Schemathesis)
 20. ✅ OWASP API Top 10 coverage view
 21. ✅ Attack-surface map
+22. ✅ Hardening and release (v1.0.0): security headers, docs hidden in prod, CI, operations guide
 
 ---
 
