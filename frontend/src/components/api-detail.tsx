@@ -9,6 +9,7 @@ import { AuthTest } from "@/components/auth-test";
 import { BolaPanel } from "@/components/bola-panel";
 import { AuthzPanel } from "@/components/authz-panel";
 import { ExposureTest } from "@/components/exposure-test";
+import { FuzzTest } from "@/components/fuzz-test";
 import { RateLimitTest } from "@/components/rate-limit-test";
 import { ScanPanel } from "@/components/scan-panel";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -282,6 +283,7 @@ export function ApiDetail({ id }: { id: number }) {
             <AuthTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={endpoints.reload} />
             <JwtAnalyzer apiId={id} authorized={a.authorized} canWrite={canWrite} endpoints={list} onDone={() => {}} />
             <ExposureTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={() => {}} />
+            <FuzzTest apiId={id} authorized={a.authorized} canWrite={canWrite} onDone={() => {}} />
             <RateLimitTest apiId={id} authorized={a.authorized} canWrite={canWrite} endpoints={list} />
           </div>
         </TabsContent>

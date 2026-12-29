@@ -17,6 +17,7 @@ from app.modules.bola.router import router as bola_router
 from app.modules.bola.router import run_router as bola_run_router
 from app.modules.exposure.router import router as exposure_router
 from app.modules.findings.router import router as findings_router
+from app.modules.fuzz.router import router as fuzz_router
 from app.modules.health.router import router as health_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.invitations.router import org_router as org_invitations_router
@@ -66,6 +67,7 @@ app.include_router(bola_refs_router, dependencies=_protected)
 app.include_router(bola_run_router, dependencies=_protected)
 app.include_router(authz_router, dependencies=_protected)
 app.include_router(exposure_router, dependencies=_protected)
+app.include_router(fuzz_router, dependencies=_protected)
 app.include_router(ratelimit_router, dependencies=_protected)
 app.include_router(scans_router, dependencies=_protected)
 app.include_router(scans_org_router, dependencies=_protected)

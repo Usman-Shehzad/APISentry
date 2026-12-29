@@ -146,6 +146,16 @@ export interface ExposureSummary {
   sent_as: string;
 }
 
+export interface FuzzSummary {
+  operations: number;
+  requests: number;
+  findings: number;
+  created: number;
+  errors: number;
+  stopped: string | null;
+  sent_as: string;
+}
+
 export interface RateLimitCheck {
   endpoint_id: number;
   identity_id: number | null;
@@ -629,6 +639,11 @@ export const api = {
   deleteChannel: (id: number) => request<void>(`/notifications/channels/${id}`, { method: "DELETE" }),
   testChannel: (id: number) => request<NotificationDelivery>(`/notifications/channels/${id}/test`, { method: "POST" }),
   listDeliveries: () => request<NotificationDelivery[]>("/notifications/deliveries"),
+  runFuzzTest: (apiId: number, identityId: number | null, examples: number, budgetSeconds: number) =>
+    request<FuzzSummary>(
+      `/apis/${apiId}/fuzz-test`,
+      json("POST", { identity_id: identityId, examples, budget_seconds: budgetSeconds }),
+    ),
   runExposureTest: (apiId: number, identityId: number | null) =>
     request<ExposureSummary>(`/apis/${apiId}/exposure-test`, json("POST", { identity_id: identityId })),
   getRateLimit: (apiId: number) => request<RateLimitCheck | null>(`/apis/${apiId}/rate-limit`),

@@ -189,3 +189,18 @@ detected value is masked before anything is stored (emails `j***@example.com`, c
 become `[REDACTED]`), so the findings and reports never hold the raw data. Emails and phone numbers are low confidence
 because they may be the caller's own. It is part of the default scan (as the first test identity, or anonymous).
 
+### Schema-based fuzzing
+
+API detail → *Security tests* → *Schema-based fuzzing*. Runs [Schemathesis](https://schemathesis.io) as a library
+against the imported OpenAPI spec and the API's authorized base URL (anonymously or as a test identity). It generates
+valid-looking inputs for the `GET`/`HEAD` operations and reports two things: **5xx responses** (medium, API8) and
+**responses that break the documented schema** (low, API9). Each finding carries the failing request as evidence with a
+`curl -i` line to reproduce it, and is recorded once per operation and kind.
+
+Bounds, because fuzzing generates a lot of traffic: only `GET`/`HEAD`, at most 40 operations, a rate limit of 10
+requests/second, a hard request cap (about 10 per example per operation, never more than 600) and a time budget of
+10/30/120 seconds; redirects are not followed and specs with external `$ref`s are refused so loading never fetches
+other URLs. Schemathesis also sends a few probe requests at startup (`GET /`). Fuzzing is randomized, so a clean run
+never auto-resolves a finding: analysts mark it fixed, and a later hit reopens it as a regression. Only one run per API
+at a time. It is a scan module that is **off by default**.
+

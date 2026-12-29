@@ -20,6 +20,7 @@ const MODULES = [
   { key: "authz", hint: "Can lower roles call admin-only functions? (access matrix)" },
   { key: "exposure", hint: "Secrets and personal data in real GET responses (values masked)" },
   { key: "ratelimit", hint: "A short capped burst to the endpoint chosen under Security tests" },
+  { key: "fuzz", hint: "Schema-based fuzzing of GET operations: finds 5xx and responses that break the spec (slower, off by default)" },
 ] as const;
 
 const MOD_TONE = { ok: "green", skipped: "gray", failed: "red" } as const;

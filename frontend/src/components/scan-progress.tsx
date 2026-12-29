@@ -15,6 +15,7 @@ export const MODULE_LABELS: Record<string, string> = {
   authz: "Access matrix",
   exposure: "Sensitive data",
   ratelimit: "Rate limiting",
+  fuzz: "Fuzzing",
 };
 
 export const isActive = (status: ScanStatus) => status === "queued" || status === "running";

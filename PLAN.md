@@ -249,7 +249,7 @@ hard caps on volume, everything audited. Module 11 (dashboard polish, live crAPI
 - 18.4 Added as a scan module
 - **Done when:** a crAPI response that leaks another user's email and phone is reported with masked evidence.
 
-#### Module 19 — Schema-based fuzzing (Schemathesis)
+#### Module 19 — Schema-based fuzzing (Schemathesis) ✅
 *Goal: generate many inputs from the OpenAPI spec to find crashes and validation gaps.*
 - 19.1 Run Schemathesis as a library against the stored spec and the authorized base URL
 - 19.2 **Read-only by default** (GET/HEAD); capped examples per operation and total time budget
