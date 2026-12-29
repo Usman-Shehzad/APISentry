@@ -39,7 +39,7 @@ Because tenancy touches every table, it is built **right after the findings foun
 16. ✅ Notifications (email, Slack, signed webhooks)
 17. ✅ Rate-limit testing (API4)
 18. ✅ Sensitive data in live responses (API3)
-19. Schema-based fuzzing (Schemathesis)
+19. ✅ Schema-based fuzzing (Schemathesis)
 
 ---
 
